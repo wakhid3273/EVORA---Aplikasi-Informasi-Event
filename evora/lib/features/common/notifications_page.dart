@@ -38,7 +38,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
           _copyRow(ctx, 'Email', email),
           _copyRow(ctx, 'Password', pass),
           const SizedBox(height: 8),
-          const Text('Login lewat "Masuk sebagai penyelenggara", lalu ganti password.', style: TextStyle(fontSize: 12)),
+          const Text('Keluar dari akun ini, masuk dengan email & password di atas, lalu ganti password.', style: TextStyle(fontSize: 12)),
         ]),
         actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Saya sudah menyalin'))],
       ),

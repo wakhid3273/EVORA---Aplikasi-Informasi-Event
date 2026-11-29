@@ -35,9 +35,12 @@ Deno.serve(async (req) => {
   if (!rq) return json({ error: 'Pengajuan tidak ditemukan / sudah diproses' }, 404)
 
   // role di app_metadata -> tidak bisa dipalsukan client
+  const emailLc = String(email).trim().toLowerCase()
+  await admin.from('provisioned_accounts').upsert({ email: emailLc, role: 'admin' })
   const { data: created, error } = await admin.auth.admin.createUser({
-    email, password: pass, email_confirm: true,
+    email: emailLc, password: pass, email_confirm: true,
     app_metadata: { role: 'admin' }, user_metadata: { full_name: rq.org_name } })
+  await admin.from('provisioned_accounts').delete().eq('email', emailLc)
   if (error) return json({ error: error.message }, 400)
 
   const { data: org, error: oe } = await admin.from('organizations').insert({

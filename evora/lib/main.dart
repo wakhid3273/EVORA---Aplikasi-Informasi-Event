@@ -50,10 +50,6 @@ class AuthGate extends ConsumerWidget {
           ),
           data: (p) {
             if (p == null) return const LoginPage();
-            if (p.role == UserRole.user && !AppConfig.isCampusEmail(p.email)) {
-              Future.microtask(() => ref.read(authRepoProvider).signOut());
-              return const LoginPage();
-            }
             if (p.role == UserRole.admin && p.mustChangePassword) return AccountPage(me: p, forced: true);
             return switch (p.role) {
               UserRole.superAdmin => SuperAdminShell(me: p),

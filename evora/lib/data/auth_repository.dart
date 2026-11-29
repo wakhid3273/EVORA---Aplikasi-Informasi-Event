@@ -18,14 +18,15 @@ class Profile {
 class AuthRepository {
   final SupabaseClient _c = Supabase.instance.client;
 
-  /// Mahasiswa & dosen/staf: Google (akun Unsoed).
-  Future<void> signInWithGoogle() => _c.auth.signInWithOAuth(
-        OAuthProvider.google,
-        redirectTo: AppConfig.oauthRedirect,
-        queryParams: {'hd': AppConfig.googleDomainHint, 'prompt': 'select_account'},
-      );
+  /// Daftar user baru (email apa pun). Mengembalikan true jika masih perlu verifikasi email
+  /// (terjadi hanya kalau "Confirm email" di Supabase dalam keadaan aktif).
+  Future<bool> signUp(String email, String password, String name) async {
+    final res = await _c.auth.signUp(
+        email: email.trim(), password: password, data: {'full_name': name.trim()});
+    return res.session == null;
+  }
 
-  /// Penyelenggara & super admin: email + password.
+  /// Semua role (user, penyelenggara, super admin) masuk dengan email + password.
   Future<void> signInWithPassword(String email, String password) =>
       _c.auth.signInWithPassword(email: email.trim(), password: password);
 

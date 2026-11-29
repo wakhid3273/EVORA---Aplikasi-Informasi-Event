@@ -35,7 +35,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const CircleAvatar(radius: 28, child: Icon(Icons.person, size: 30)),
-          title: Text(widget.me.fullName ?? 'Pengguna Unsoed'),
+          title: Text(widget.me.fullName ?? 'Pengguna'),
           subtitle: Text(widget.me.email),
         ),
         const SizedBox(height: 8),
