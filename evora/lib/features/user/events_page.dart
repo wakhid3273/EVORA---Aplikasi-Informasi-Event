@@ -32,8 +32,10 @@ class _EventsPageState extends State<EventsPage> {
     super.dispose();
   }
 
-  void _load() => _f = Api.fetchEvents(q: _q.text, type: _type, status: _status, orgId: _org);
-  void _reload() => setState(_load);
+  void _load() {
+    _f = Api.fetchEvents(q: _q.text, type: _type, status: _status, orgId: _org);
+  }
+  void _reload() => setState(() { _load(); });
 
   Widget _chips<T>(List<(T, String)> items, T selected, void Function(T) onSel) => SingleChildScrollView(
         scrollDirection: Axis.horizontal,

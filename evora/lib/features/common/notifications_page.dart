@@ -13,7 +13,7 @@ class NotificationsPage extends StatefulWidget {
 
 class _NotificationsPageState extends State<NotificationsPage> {
   late Future<List<AppNotif>> _f = Api.fetchNotifs();
-  void _reload() => setState(() => _f = Api.fetchNotifs());
+  void _reload() => setState(() { _f = Api.fetchNotifs(); });
 
   IconData _icon(String t) => switch (t) {
         'org_approved' => Icons.verified,

@@ -20,7 +20,7 @@ class _OrgProfilePageState extends State<OrgProfilePage> {
   @override
   Widget build(BuildContext context) => AsyncView<Org?>(
         future: _f,
-        onRetry: () => setState(() => _f = Api.myOrg()),
+        onRetry: () => setState(() { _f = Api.myOrg(); }),
         builder: (c, org) => org == null
             ? const EmptyState(icon: Icons.link_off, text: 'Akun belum terhubung ke organisasi')
             : _OrgForm(org: org, me: widget.me),

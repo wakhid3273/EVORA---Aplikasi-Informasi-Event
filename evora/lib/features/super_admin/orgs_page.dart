@@ -12,7 +12,7 @@ class OrgsPage extends StatefulWidget {
 
 class _OrgsPageState extends State<OrgsPage> {
   late Future<List<Org>> _f = Api.allOrgs();
-  void _reload() => setState(() => _f = Api.allOrgs());
+  void _reload() => setState(() { _f = Api.allOrgs(); });
 
   Future<void> _guard(Future<void> Function() job, String ok) async {
     try {

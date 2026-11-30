@@ -78,7 +78,11 @@ class _EventFormPageState extends State<EventFormPage> {
         firstDate: DateTime(now.year - 1),
         lastDate: DateTime(now.year + 3));
     if (d == null || !mounted) return null;
-    final t = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(init ?? now));
+    final t = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(init ?? now),
+      initialEntryMode: TimePickerEntryMode.inputOnly,
+    );
     if (t == null) return null;
     return DateTime(d.year, d.month, d.day, t.hour, t.minute);
   }

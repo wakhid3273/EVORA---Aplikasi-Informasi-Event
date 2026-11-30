@@ -33,7 +33,7 @@ class _StatusList extends StatefulWidget {
 
 class _StatusListState extends State<_StatusList> with AutomaticKeepAliveClientMixin {
   late Future<List<EventItem>> _f = Api.fetchEvents(status: widget.status);
-  void _reload() => setState(() => _f = Api.fetchEvents(status: widget.status));
+  void _reload() => setState(() { _f = Api.fetchEvents(status: widget.status); });
 
   @override
   bool get wantKeepAlive => true;

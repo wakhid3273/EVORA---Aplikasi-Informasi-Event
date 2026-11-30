@@ -29,7 +29,7 @@ class _OrgRequestPageState extends State<OrgRequestPage> {
           orgName: _name.text.trim(), faculty: _faculty.text.trim(), leader: _leader.text.trim(), phone: _phone.text.trim());
       _name.clear(); _faculty.clear(); _leader.clear(); _phone.clear();
       if (mounted) toast(context, 'Pengajuan terkirim. Hasilnya akan masuk ke notifikasi Anda.');
-      setState(() => _f = Api.myRequests());
+      setState(() { _f = Api.myRequests(); });
     } catch (e) {
       if (mounted) toast(context, errMsg(e));
     } finally {
@@ -52,7 +52,7 @@ class _OrgRequestPageState extends State<OrgRequestPage> {
         appBar: AppBar(title: const Text('Ajukan Akun Organisasi')),
         body: AsyncView<List<OrgRequest>>(
           future: _f,
-          onRetry: () => setState(() => _f = Api.myRequests()),
+          onRetry: () => setState(() { _f = Api.myRequests(); }),
           builder: (c, list) {
             final hasPending = list.any((r) => r.status == 'pending');
             return ListView(padding: const EdgeInsets.all(16), children: [

@@ -14,7 +14,7 @@ class ModerationPage extends StatefulWidget {
 
 class _ModerationPageState extends State<ModerationPage> {
   late Future<List<JMap>> _f = Api.openReports();
-  void _reload() => setState(() => _f = Api.openReports());
+  void _reload() => setState(() { _f = Api.openReports(); });
 
   Future<void> _run(Future<void> Function() job, String ok) async {
     try {

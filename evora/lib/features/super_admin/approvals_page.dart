@@ -28,7 +28,7 @@ class _OrgRequests extends StatefulWidget {
 
 class _OrgRequestsState extends State<_OrgRequests> with AutomaticKeepAliveClientMixin {
   late Future<List<OrgRequest>> _f = Api.allRequests();
-  void _reload() => setState(() => _f = Api.allRequests());
+  void _reload() => setState(() { _f = Api.allRequests(); });
 
   @override
   bool get wantKeepAlive => true;
@@ -139,7 +139,7 @@ class _PendingEvents extends StatefulWidget {
 
 class _PendingEventsState extends State<_PendingEvents> with AutomaticKeepAliveClientMixin {
   late Future<List<EventItem>> _f = Api.pendingEvents();
-  void _reload() => setState(() => _f = Api.pendingEvents());
+  void _reload() => setState(() { _f = Api.pendingEvents(); });
 
   @override
   bool get wantKeepAlive => true;

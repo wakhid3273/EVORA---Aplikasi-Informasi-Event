@@ -11,7 +11,7 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   late Future<Map<String, dynamic>> _f = Api.fetchStats();
-  void _reload() => setState(() => _f = Api.fetchStats());
+  void _reload() => setState(() { _f = Api.fetchStats(); });
 
   Widget _stat(String label, int v, IconData i, Color c) => SizedBox(
         width: 160,

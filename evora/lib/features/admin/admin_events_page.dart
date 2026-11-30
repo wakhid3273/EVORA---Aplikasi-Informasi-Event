@@ -21,7 +21,7 @@ class _AdminEventsPageState extends State<AdminEventsPage> {
   @override
   Widget build(BuildContext context) => AsyncView<Org?>(
         future: _org,
-        onRetry: () => setState(() => _org = Api.myOrg()),
+        onRetry: () => setState(() { _org = Api.myOrg(); }),
         builder: (c, org) {
           if (org == null) return const EmptyState(icon: Icons.link_off, text: 'Akun ini belum terhubung ke organisasi.\nHubungi super admin.');
           if (!org.isActive) return const EmptyState(icon: Icons.block, text: 'Organisasi Anda dinonaktifkan oleh super admin.');
@@ -40,7 +40,7 @@ class _List extends StatefulWidget {
 
 class _ListState extends State<_List> {
   late Future<List<EventItem>> _f = Api.myEvents(widget.org.id);
-  void _reload() => setState(() => _f = Api.myEvents(widget.org.id));
+  void _reload() => setState(() { _f = Api.myEvents(widget.org.id); });
 
   Future<void> _run(Future<void> Function() job, String ok) async {
     try {

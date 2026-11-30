@@ -14,7 +14,7 @@ class SavedPage extends StatefulWidget {
 
 class _SavedPageState extends State<SavedPage> {
   late Future<List<EventItem>> _f = Api.fetchBookmarked();
-  void _reload() => setState(() => _f = Api.fetchBookmarked());
+  void _reload() => setState(() { _f = Api.fetchBookmarked(); });
 
   @override
   Widget build(BuildContext context) => RefreshIndicator(
