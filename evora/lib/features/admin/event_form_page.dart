@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/theme.dart';
 import '../../core/utils.dart';
@@ -93,15 +94,16 @@ class _EventFormPageState extends State<EventFormPage> {
   Future<DateTime?> _pickDateTime(DateTime? init) async {
     final now = DateTime.now();
     final d = await showDatePicker(
-        context: context,
-        initialDate: init ?? now,
-        firstDate: DateTime(now.year - 1),
-        lastDate: DateTime(now.year + 3));
-    if (d == null || !mounted) return null;
-    final t = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay.fromDateTime(init ?? now),
-      initialEntryMode: TimePickerEntryMode.inputOnly,
+      initialDate: init ?? now,
+      firstDate: DateTime(now.year - 1),
+      lastDate: DateTime(now.year + 3),
+      builder: (ctx, child) => SafeArea(child: child ?? const SizedBox.shrink()),
+    );
+    if (d == null || !mounted) return null;
+    final t = await showDialog<TimeOfDay>(
+      context: context,
+      builder: (_) => _TimeInputDialog(initial: TimeOfDay.fromDateTime(init ?? now)),
     );
     if (t == null) return null;
     return DateTime(d.year, d.month, d.day, t.hour, t.minute);
@@ -314,6 +316,7 @@ class _EventFormPageState extends State<EventFormPage> {
                         const SizedBox(height: 16),
                         DropdownButtonFormField<String>(
                           value: _type,
+                          isExpanded: true,
                           decoration: const InputDecoration(labelText: 'Jenis kegiatan'),
                           items: const [
                             DropdownMenuItem(value: 'info', child: Text('Event Umum (boleh ikut / tidak)')),
@@ -464,4 +467,159 @@ class _EventFormPageState extends State<EventFormPage> {
             ),
     );
   }
+}
+
+class _TimeInputDialog extends StatefulWidget {
+  final TimeOfDay initial;
+  const _TimeInputDialog({required this.initial});
+
+  @override
+  State<_TimeInputDialog> createState() => _TimeInputDialogState();
+}
+
+class _TimeInputDialogState extends State<_TimeInputDialog> {
+  late final TextEditingController _hour = TextEditingController(
+    text: widget.initial.hour.toString().padLeft(2, '0'),
+  );
+  late final TextEditingController _minute = TextEditingController(
+    text: widget.initial.minute.toString().padLeft(2, '0'),
+  );
+  String? _error;
+
+  @override
+  void dispose() {
+    _hour.dispose();
+    _minute.dispose();
+    super.dispose();
+  }
+
+  void _confirm() {
+    final hText = _hour.text.trim();
+    final mText = _minute.text.trim();
+    if (hText.isEmpty || mText.isEmpty) {
+      setState(() => _error = 'Jam dan menit wajib diisi');
+      return;
+    }
+    final h = int.tryParse(hText);
+    final m = int.tryParse(mText);
+    if (h == null || h < 0 || h > 23) {
+      setState(() => _error = 'Jam harus antara 00 sampai 23');
+      return;
+    }
+    if (m == null || m < 0 || m > 59) {
+      setState(() => _error = 'Menit harus antara 00 sampai 59');
+      return;
+    }
+    Navigator.pop(context, TimeOfDay(hour: h, minute: m));
+  }
+
+  Widget _timeBox(TextEditingController ctrl, String caption, {TextInputAction action = TextInputAction.next, VoidCallback? onSubmit}) =>
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 88,
+            child: TextField(
+              controller: ctrl,
+              keyboardType: TextInputType.number,
+              textAlign: TextAlign.center,
+              textInputAction: action,
+              onSubmitted: onSubmit == null ? null : (_) => onSubmit(),
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(2),
+              ],
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+              style: const TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.w700,
+                color: EvoraColors.primaryNavy,
+                letterSpacing: 1,
+              ),
+              decoration: const InputDecoration(
+                contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+                counterText: '',
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(caption, style: const TextStyle(fontSize: 12, color: EvoraColors.secondaryText)),
+        ],
+      );
+
+  @override
+  Widget build(BuildContext context) => Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        child: SafeArea(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 340),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Pilih Waktu (WIB)',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: EvoraColors.mainText),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Masukkan jam dan menit dalam format 24 jam',
+                    style: TextStyle(fontSize: 12.5, color: EvoraColors.secondaryText),
+                  ),
+                  const SizedBox(height: 20),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _timeBox(_hour, 'Jam (00–23)'),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                          child: Text(
+                            ':',
+                            style: TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w700,
+                              color: EvoraColors.primaryNavy,
+                            ),
+                          ),
+                        ),
+                        _timeBox(_minute, 'Menit (00–59)', action: TextInputAction.done, onSubmit: _confirm),
+                      ],
+                    ),
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      _error!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: EvoraColors.danger),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      OutlinedButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Batal'),
+                      ),
+                      const SizedBox(width: 10),
+                      FilledButton(
+                        onPressed: _confirm,
+                        child: const Text('OK'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
 }

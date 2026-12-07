@@ -99,22 +99,29 @@ class _ShellState extends ConsumerState<_Shell> {
         ],
       );
 
-  Widget _brandLeading() => Padding(
-        padding: const EdgeInsets.only(left: 16, right: 10),
-        child: Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [EvoraColors.primaryNavy, EvoraColors.primaryBlue],
-            ),
-            borderRadius: BorderRadius.circular(9),
+  Widget _logoMark({double visibleHeight = 30}) {
+    // logo_evora.png is 1254x1254 with ~38.6% vertical graphic content (700x484).
+    final assetSize = visibleHeight / 0.386;
+    final boxWidth = visibleHeight * (700 / 484);
+    return SizedBox(
+      height: visibleHeight,
+      width: boxWidth,
+      child: OverflowBox(
+        maxHeight: assetSize,
+        maxWidth: assetSize,
+        child: Image.asset(
+          'assets/images/logo_evora.png',
+          height: assetSize,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => Icon(
+            Icons.event_available_rounded,
+            color: EvoraColors.primaryNavy,
+            size: visibleHeight,
           ),
-          child: const Icon(Icons.event_available_rounded, color: EvoraColors.white, size: 18),
         ),
-      );
+      ),
+    );
+  }
 
   Widget _sidebar(BuildContext context, {required bool extended}) => Container(
         width: extended ? 240 : 76,
@@ -131,21 +138,9 @@ class _ShellState extends ConsumerState<_Shell> {
                 child: Row(
                   mainAxisAlignment: extended ? MainAxisAlignment.start : MainAxisAlignment.center,
                   children: [
-                    Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [EvoraColors.primaryNavy, EvoraColors.primaryBlue],
-                        ),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(Icons.event_available_rounded, color: EvoraColors.white, size: 19),
-                    ),
+                    _logoMark(visibleHeight: 30),
                     if (extended) ...[
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           widget.title,
@@ -246,8 +241,10 @@ class _ShellState extends ConsumerState<_Shell> {
                               ),
                               const Spacer(),
                               _notifButton(),
-                              const SizedBox(width: 4),
-                              _menuButton(),
+                              if (widget.hasAccountPage) ...[
+                                const SizedBox(width: 4),
+                                _menuButton(),
+                              ],
                             ],
                           ),
                         ),
@@ -264,11 +261,28 @@ class _ShellState extends ConsumerState<_Shell> {
 
           return Scaffold(
             appBar: AppBar(
-              leadingWidth: 58,
-              leading: _brandLeading(),
-              titleSpacing: 0,
-              title: Text(widget.title),
-              actions: [_notifButton(), _menuButton()],
+              automaticallyImplyLeading: false,
+              titleSpacing: 16,
+              title: Row(children: [
+                _logoMark(visibleHeight: 30),
+                const SizedBox(width: 9),
+                Flexible(
+                  child: Text(
+                    widget.title,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                      color: EvoraColors.primaryNavy,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                ),
+              ]),
+              actions: [
+                _notifButton(),
+                if (widget.hasAccountPage) _menuButton() else const SizedBox(width: 6),
+              ],
             ),
             body: IndexedStack(index: _i, children: [for (final t in widget.tabs) t.page]),
             bottomNavigationBar: Container(

@@ -39,12 +39,25 @@ class Api {
     return r == null ? null : DonationDetail.fromMap(r);
   }
 
+  static Future<Map<String, DonationDetail>> fetchDonationsByEventIds(List<String> eventIds) async {
+    if (eventIds.isEmpty) return {};
+    final rows = await sb.from('donation_details').select().inFilter('event_id', eventIds);
+    return {
+      for (final r in rows) (r['event_id'] as String): DonationDetail.fromMap(Map<String, dynamic>.from(r)),
+    };
+  }
+
   static Future<List<Org>> activeOrgs() async {
     final rows = await sb.from('organizations').select('id,name,faculty').eq('is_active', true).order('name');
     return rows.map<Org>((m) => Org.fromMap(m)).toList();
   }
 
   // ---------- Bookmark ----------
+  static Future<Set<String>> myBookmarkedIds() async {
+    final rows = await sb.from('bookmarks').select('event_id').eq('user_id', uid);
+    return rows.map<String>((e) => e['event_id'] as String).toSet();
+  }
+
   static Future<bool> isBookmarked(String id) async =>
       (await sb.from('bookmarks').select('event_id').eq('event_id', id).eq('user_id', uid).maybeSingle()) != null;
 
@@ -65,6 +78,11 @@ class Api {
   }
 
   // ---------- Partisipasi ----------
+  static Future<Set<String>> myJoinedEventIds() async {
+    final rows = await sb.from('event_participants').select('event_id').eq('user_id', uid);
+    return rows.map<String>((e) => e['event_id'] as String).toSet();
+  }
+
   static Future<JMap?> myParticipation(String eventId) =>
       sb.from('event_participants').select().eq('event_id', eventId).eq('user_id', uid).maybeSingle();
 

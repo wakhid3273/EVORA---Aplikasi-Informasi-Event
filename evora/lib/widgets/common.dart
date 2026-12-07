@@ -118,6 +118,100 @@ class EvoraCard extends StatelessWidget {
   }
 }
 
+/// Dropdown bersih dengan sudut membulat 12dp dan lebar menu sama persis dengan pemicu.
+class EvoraDropdown<T> extends StatelessWidget {
+  final T value;
+  final List<(T, String)> items;
+  final ValueChanged<T> onChanged;
+  final IconData? icon;
+
+  const EvoraDropdown({
+    super.key,
+    required this.value,
+    required this.items,
+    required this.onChanged,
+    this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final selectedLabel = items.firstWhere((e) => e.$1 == value, orElse: () => items.first).$2;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final w = constraints.maxWidth;
+        return PopupMenuButton<int>(
+          tooltip: '',
+          position: PopupMenuPosition.under,
+          offset: const Offset(0, 4),
+          color: EvoraColors.white,
+          surfaceTintColor: Colors.transparent,
+          elevation: 4,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: EvoraColors.border),
+          ),
+          constraints: BoxConstraints(
+            minWidth: w,
+            maxWidth: w,
+            maxHeight: 300,
+          ),
+          onSelected: (idx) => onChanged(items[idx].$1),
+          itemBuilder: (_) => [
+            for (var i = 0; i < items.length; i++)
+              PopupMenuItem<int>(
+                value: i,
+                height: 42,
+                child: Row(children: [
+                  Expanded(
+                    child: Text(
+                      items[i].$2,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: items[i].$1 == value ? FontWeight.w600 : FontWeight.w400,
+                        color: items[i].$1 == value ? EvoraColors.primaryNavy : EvoraColors.mainText,
+                      ),
+                    ),
+                  ),
+                  if (items[i].$1 == value) ...[
+                    const SizedBox(width: 6),
+                    const Icon(Icons.check_rounded, size: 16, color: EvoraColors.primaryBlue),
+                  ],
+                ]),
+              ),
+          ],
+          child: Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: EvoraColors.lightBackground,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: EvoraColors.border),
+            ),
+            child: Row(children: [
+              if (icon != null) ...[
+                Icon(icon, size: 17, color: EvoraColors.secondaryText),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: Text(
+                  selectedLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: EvoraColors.mainText),
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: EvoraColors.secondaryText),
+            ]),
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// Grid event responsif (1 kolom di mobile, 2 kolom di tablet, 3 kolom di desktop lebar).
 class ResponsiveEventList extends StatelessWidget {
   final int itemCount;
@@ -174,6 +268,66 @@ class ResponsiveEventList extends StatelessWidget {
             },
           );
         },
+      );
+}
+
+/// Sliver responsif untuk daftar event agar header filter di atasnya ikut tergulir.
+class SliverResponsiveEventList extends StatelessWidget {
+  final int itemCount;
+  final Widget Function(BuildContext, int) itemBuilder;
+  final EdgeInsetsGeometry padding;
+
+  const SliverResponsiveEventList({
+    super.key,
+    required this.itemCount,
+    required this.itemBuilder,
+    this.padding = const EdgeInsets.all(16),
+  });
+
+  @override
+  Widget build(BuildContext context) => SliverPadding(
+        padding: padding,
+        sliver: SliverLayoutBuilder(
+          builder: (context, constraints) {
+            final w = constraints.crossAxisExtent;
+            final cols = w >= 1100 ? 3 : (w >= 680 ? 2 : 1);
+            if (cols == 1) {
+              return SliverList(
+                delegate: SliverChildBuilderDelegate(
+                  (c, i) => Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: itemBuilder(c, i),
+                  ),
+                  childCount: itemCount,
+                ),
+              );
+            }
+
+            final rows = (itemCount / cols).ceil();
+            const gap = 14.0;
+            return SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (c, rowIdx) => Padding(
+                  padding: const EdgeInsets.only(bottom: gap),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var col = 0; col < cols; col++) ...[
+                        if (col > 0) const SizedBox(width: gap),
+                        Expanded(
+                          child: rowIdx * cols + col < itemCount
+                              ? itemBuilder(c, rowIdx * cols + col)
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                childCount: rows,
+              ),
+            );
+          },
+        ),
       );
 }
 
@@ -276,78 +430,154 @@ class EventCard extends StatelessWidget {
   final EventItem e;
   final VoidCallback onTap;
   final bool showApproval;
+  final bool isBookmarked;
+  final VoidCallback? onBookmarkTap;
+  final bool isJoined;
+  final DonationDetail? donation;
   final Widget? footer;
-  const EventCard({super.key, required this.e, required this.onTap, this.showApproval = false, this.footer});
+
+  const EventCard({
+    super.key,
+    required this.e,
+    required this.onTap,
+    this.showApproval = false,
+    this.isBookmarked = false,
+    this.onBookmarkTap,
+    this.isJoined = false,
+    this.donation,
+    this.footer,
+  });
+
+  Widget _bookmarkBtn() => Material(
+        color: EvoraColors.white.withValues(alpha: .94),
+        shape: const CircleBorder(side: BorderSide(color: EvoraColors.border, width: 0.8)),
+        elevation: 1,
+        shadowColor: const Color(0x1A243B70),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onBookmarkTap,
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Icon(
+              isBookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+              size: 20,
+              color: isBookmarked ? EvoraColors.primaryBlue : EvoraColors.mainText,
+            ),
+          ),
+        ),
+      );
+
+  Widget _infoRow(IconData icon, String text) => Row(children: [
+        Icon(icon, size: 16, color: EvoraColors.secondaryText),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13, color: EvoraColors.secondaryText),
+          ),
+        ),
+      ]);
 
   @override
-  Widget build(BuildContext context) => EvoraCard(
-        onTap: onTap,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (e.bannerUrl != null)
-            AspectRatio(
-              aspectRatio: 16 / 7,
-              child: Image.network(
-                e.bannerUrl!,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  color: EvoraColors.softBlue.withValues(alpha: .45),
-                  child: const Center(
-                    child: Icon(Icons.event_outlined, size: 36, color: EvoraColors.primaryBlue),
-                  ),
-                ),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Wrap(spacing: 6, runSpacing: 6, children: [
-                pill(typeLabel(e.type), typeColor(e.type)),
-                if (e.approval == 'approved') pill(timeLabel(e.timeStatus), timeColor(e.timeStatus)),
-                if (showApproval) pill(approvalLabel(e.approval), approvalColor(e.approval)),
-              ]),
-              const SizedBox(height: 10),
-              Text(
-                e.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: EvoraColors.mainText,
-                      height: 1.3,
+  Widget build(BuildContext context) {
+    final badges = Wrap(spacing: 6, runSpacing: 6, children: [
+      pill(typeLabel(e.type), typeColor(e.type)),
+      if (e.approval == 'approved') pill(timeLabel(e.timeStatus), timeColor(e.timeStatus)),
+      if (isJoined) pill('Terdaftar', EvoraColors.success),
+      if (showApproval) pill(approvalLabel(e.approval), approvalColor(e.approval)),
+    ]);
+
+    return EvoraCard(
+      onTap: onTap,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (e.bannerUrl != null)
+          Stack(
+            children: [
+              AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Image.network(
+                  e.bannerUrl!,
+                  width: double.infinity,
+                  height: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    color: EvoraColors.softBlue.withValues(alpha: .45),
+                    child: const Center(
+                      child: Icon(Icons.event_outlined, size: 36, color: EvoraColors.primaryBlue),
                     ),
+                  ),
+                ),
               ),
-              const SizedBox(height: 10),
-              Row(children: [
-                const Icon(Icons.groups_outlined, size: 16, color: EvoraColors.secondaryText),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    '${e.orgName} - ${e.orgFaculty}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13, color: EvoraColors.secondaryText),
-                  ),
+              if (onBookmarkTap != null)
+                Positioned(
+                  top: 10,
+                  right: 10,
+                  child: _bookmarkBtn(),
                 ),
-              ]),
-              const SizedBox(height: 5),
-              Row(children: [
-                const Icon(Icons.schedule_outlined, size: 16, color: EvoraColors.secondaryText),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    fmtDate(e.startAt),
-                    style: const TextStyle(fontSize: 13, color: EvoraColors.secondaryText),
-                  ),
-                ),
-              ]),
-              if (footer != null) ...[
-                const SizedBox(height: 12),
-                const Divider(),
-                const SizedBox(height: 10),
-                footer!,
-              ],
-            ]),
+            ],
           ),
-        ]),
-      );
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (e.bannerUrl == null && onBookmarkTap != null)
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: badges),
+                const SizedBox(width: 8),
+                _bookmarkBtn(),
+              ])
+            else
+              badges,
+            const SizedBox(height: 10),
+            Text(
+              e.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: EvoraColors.mainText,
+                    height: 1.3,
+                  ),
+            ),
+            const SizedBox(height: 10),
+            _infoRow(Icons.groups_outlined, '${e.orgName} - ${e.orgFaculty}'),
+            const SizedBox(height: 5),
+            if (e.type == 'donation') ...[
+              _infoRow(
+                Icons.savings_outlined,
+                donation?.targetAmount != null
+                    ? 'Target dana: ${fmtRupiah(donation!.targetAmount!)}'
+                    : 'Target dana: Fleksibel',
+              ),
+              const SizedBox(height: 5),
+              _infoRow(
+                Icons.event_outlined,
+                donation?.deadline != null
+                    ? 'Batas donasi: ${fmtDate(donation!.deadline!)}'
+                    : 'Batas donasi: Tanpa batas waktu',
+              ),
+            ] else ...[
+              _infoRow(Icons.schedule_outlined, fmtDate(e.startAt)),
+              if (e.type == 'info') ...[
+                const SizedBox(height: 5),
+                _infoRow(
+                  e.locationType == 'online' ? Icons.videocam_outlined : Icons.place_outlined,
+                  e.locationType == 'online'
+                      ? (e.meetingUrl ?? 'Online')
+                      : (e.location ?? 'Lokasi belum diisi'),
+                ),
+              ],
+            ],
+            if (footer != null) ...[
+              const SizedBox(height: 12),
+              const Divider(),
+              const SizedBox(height: 10),
+              footer!,
+            ],
+          ]),
+        ),
+      ]),
+    );
+  }
 }

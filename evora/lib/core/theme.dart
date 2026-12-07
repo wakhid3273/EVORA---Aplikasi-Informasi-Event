@@ -15,7 +15,7 @@ abstract final class EvoraColors {
   static const successSoft = Color(0xFFDCFCE7);
   static const warning = Color(0xFFB45309);
   static const warningSoft = Color(0xFFFEF3C7);
-  static const danger = Color(0xFFB91C1C);
+  static const danger = Color(0xFFDC2626);
   static const dangerSoft = Color(0xFFFEE2E2);
   static const purple = Color(0xFF6D28D9);
   static const teal = Color(0xFF0F766E);
@@ -142,13 +142,21 @@ ThemeData buildEvoraTheme() {
       fillColor: EvoraColors.white,
       isDense: false,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      labelStyle: const TextStyle(color: EvoraColors.secondaryText, fontSize: 14),
-      floatingLabelStyle: const TextStyle(
-        color: EvoraColors.primaryBlue,
-        fontSize: 13,
-        fontWeight: FontWeight.w500,
+      labelStyle: WidgetStateTextStyle.resolveWith(
+        (states) => TextStyle(
+          color: states.contains(WidgetState.error) ? EvoraColors.danger : EvoraColors.secondaryText,
+          fontSize: 14,
+        ),
+      ),
+      floatingLabelStyle: WidgetStateTextStyle.resolveWith(
+        (states) => TextStyle(
+          color: states.contains(WidgetState.error) ? EvoraColors.danger : EvoraColors.primaryBlue,
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+        ),
       ),
       hintStyle: const TextStyle(color: EvoraColors.secondaryText, fontSize: 14),
+      errorStyle: const TextStyle(color: EvoraColors.danger, fontSize: 12, fontWeight: FontWeight.w500),
       prefixIconColor: EvoraColors.secondaryText,
       suffixIconColor: EvoraColors.secondaryText,
       border: OutlineInputBorder(
@@ -165,11 +173,11 @@ ThemeData buildEvoraTheme() {
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: EvoraColors.danger),
+        borderSide: const BorderSide(color: EvoraColors.danger, width: 1.2),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: EvoraColors.danger, width: 1.5),
+        borderSide: const BorderSide(color: EvoraColors.danger, width: 1.6),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(

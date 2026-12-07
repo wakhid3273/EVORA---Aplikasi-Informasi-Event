@@ -244,6 +244,8 @@ class _EventDetailPageState extends State<EventDetailPage> {
                     aspectRatio: 16 / 9,
                     child: Image.network(
                       e.bannerUrl!,
+                      width: double.infinity,
+                      height: double.infinity,
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Container(
                         color: EvoraColors.softBlue.withValues(alpha: .45),
