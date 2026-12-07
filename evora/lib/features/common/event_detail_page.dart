@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/config.dart';
@@ -154,14 +155,29 @@ class _EventDetailPageState extends State<EventDetailPage> {
     });
   }
 
-  Widget _row(IconData i, String t, {VoidCallback? onTap}) => InkWell(
-        borderRadius: BorderRadius.circular(8),
+  Widget _row(
+    IconData i,
+    String t, {
+    VoidCallback? onTap,
+    Color iconBg = EvoraColors.softBlue,
+    Color iconColor = EvoraColors.primaryNavy,
+  }) =>
+      InkWell(
+        borderRadius: BorderRadius.circular(10),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(i, size: 18, color: onTap != null ? EvoraColors.primaryBlue : EvoraColors.secondaryText),
-            const SizedBox(width: 10),
+          padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(i, size: 18, color: iconColor),
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 t,
@@ -169,6 +185,7 @@ class _EventDetailPageState extends State<EventDetailPage> {
                   fontSize: 14,
                   color: onTap != null ? EvoraColors.primaryBlue : EvoraColors.mainText,
                   fontWeight: onTap != null ? FontWeight.w500 : FontWeight.w400,
+                  height: 1.35,
                 ),
               ),
             ),
@@ -179,6 +196,13 @@ class _EventDetailPageState extends State<EventDetailPage> {
   @override
   Widget build(BuildContext context) {
     final e = _e;
+    final showStickyUserBar = !_loading &&
+        _err == null &&
+        e != null &&
+        _isUser &&
+        e.approval == 'approved' &&
+        e.type != 'donation';
+
     return Scaffold(
       appBar: AppBar(title: const Text('Detail'), actions: [
         if (_isUser && e != null && e.approval == 'approved') ...[
@@ -192,14 +216,20 @@ class _EventDetailPageState extends State<EventDetailPage> {
           ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert_rounded),
+            padding: EdgeInsets.zero,
+            menuPadding: const EdgeInsets.symmetric(vertical: 4),
+            constraints: const BoxConstraints(minWidth: 164, maxWidth: 200),
+            position: PopupMenuPosition.under,
             onSelected: (_) => _report(eventId: e.id),
             itemBuilder: (_) => const [
               PopupMenuItem(
                 value: 'r',
-                child: Row(children: [
-                  Icon(Icons.flag_outlined, size: 18, color: EvoraColors.danger),
-                  SizedBox(width: 10),
-                  Text('Laporkan event'),
+                height: 38,
+                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.flag_outlined, size: 17, color: EvoraColors.danger),
+                  SizedBox(width: 8),
+                  Text('Laporkan event', style: TextStyle(fontSize: 13.5)),
                 ]),
               ),
             ],
@@ -219,144 +249,277 @@ class _EventDetailPageState extends State<EventDetailPage> {
                   ),
                 )
               : _body(e!),
+      bottomNavigationBar: showStickyUserBar ? _stickyBottomAction(e) : null,
     );
   }
 
-  Widget _body(EventItem e) {
-    final approved = e.approval == 'approved';
-    return RefreshIndicator(
-      color: EvoraColors.primaryBlue,
-      onRefresh: _load,
-      child: EvoraContainer(
-        maxWidth: 880,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (e.bannerUrl != null) ...[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Container(
-                  decoration: BoxDecoration(
-                    border: Border.all(color: EvoraColors.border),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: AspectRatio(
-                    aspectRatio: 16 / 9,
-                    child: Image.network(
-                      e.bannerUrl!,
-                      width: double.infinity,
-                      height: double.infinity,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        color: EvoraColors.softBlue.withValues(alpha: .45),
-                        child: const Center(
-                          child: Icon(Icons.image_not_supported_outlined, size: 40, color: EvoraColors.primaryBlue),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
-            EvoraCard(
-              padding: const EdgeInsets.all(20),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Wrap(spacing: 6, runSpacing: 6, children: [
-                  pill(typeLabel(e.type), typeColor(e.type)),
-                  if (approved) pill(timeLabel(e.timeStatus), timeColor(e.timeStatus)),
-                  if (!approved) pill(approvalLabel(e.approval), approvalColor(e.approval)),
-                ]),
-                const SizedBox(height: 12),
-                Text(e.title, style: Theme.of(context).textTheme.headlineSmall),
-                const SizedBox(height: 6),
-                Row(children: [
-                  const Icon(Icons.groups_outlined, size: 17, color: EvoraColors.primaryNavy),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      '${e.orgName} - ${e.orgFaculty}',
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: EvoraColors.primaryNavy),
-                    ),
-                  ),
-                ]),
-                const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Divider()),
-                _row(Icons.schedule_outlined, '${fmtDate(e.startAt)}\ns.d. ${fmtDate(e.endAt)}'),
-                if (e.locationType == 'online')
-                  _row(Icons.videocam_outlined, e.meetingUrl ?? 'Online', onTap: e.meetingUrl == null ? null : () => openUrl(e.meetingUrl!))
-                else
-                  _row(Icons.place_outlined, e.location ?? 'Lokasi belum diisi'),
-                _row(Icons.person_outline_rounded, 'PJ: ${e.picName}'),
-                _row(Icons.phone_outlined, e.picPhone, onTap: () => callPhone(e.picPhone)),
-                _row(Icons.chat_outlined, 'Hubungi via WhatsApp',
-                    onTap: () => openWhatsapp(e.picPhone, text: 'Halo, saya ingin bertanya tentang "${e.title}" di Evora')),
-                if (e.rejectReason != null && e.approval == 'rejected')
-                  Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.only(top: 12),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: EvoraColors.dangerSoft,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: EvoraColors.danger.withValues(alpha: .2)),
-                    ),
-                    child: Text(
-                      'Alasan penolakan: ${e.rejectReason}',
-                      style: const TextStyle(color: EvoraColors.danger, fontSize: 13.5),
-                    ),
-                  ),
-              ]),
-            ),
-            const SizedBox(height: 14),
-            EvoraCard(
-              padding: const EdgeInsets.all(20),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Deskripsi Kegiatan', style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 10),
-                Text(e.description, style: Theme.of(context).textTheme.bodyLarge),
-                if (e.type == 'registration') ...[
-                  const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Divider()),
-                  _row(Icons.how_to_reg_outlined, 'Pendaftaran wajib. Ditutup: ${fmtDate(e.registrationDeadline ?? e.startAt)}'),
-                  if (e.quota != null) _row(Icons.event_seat_outlined, 'Kuota: $_count / ${e.quota} terisi'),
-                ],
-              ]),
-            ),
-            if (e.type == 'donation' && _d != null) _donation(_d!),
-            if (_isUser && approved && e.type != 'donation') ...[
-              const SizedBox(height: 14),
-              _userActions(e),
-            ],
-            if (!_isUser && !_isSuper && e.type != 'donation' && approved) ...[
-              const SizedBox(height: 14),
-              SizedBox(
+  Widget _stickyBottomAction(EventItem e) {
+    final isReg = e.type == 'registration';
+    final joined = _part != null;
+    final finished = e.timeStatus == 'finished';
+    final full = isReg && e.quota != null && _count >= e.quota!;
+    final canJoin = !finished && !(isReg && (e.registrationClosed || full));
+    final label = isReg ? (joined ? 'Batalkan Pendaftaran' : 'Daftar Sekarang') : (joined ? 'Batal Ikut' : 'Saya Akan Ikut');
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: EvoraColors.white,
+        border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x0A243B70),
+            blurRadius: 12,
+            offset: Offset(0, -3),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Center(
+            heightFactor: 1.0,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 880),
+              child: SizedBox(
                 width: double.infinity,
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.people_outline_rounded, size: 20),
-                  label: const Text('Lihat peserta'),
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ParticipantsPage(eventId: e.id, title: e.title))),
+                child: FilledButton(
+                  style: joined
+                      ? FilledButton.styleFrom(
+                          backgroundColor: EvoraColors.softBlue,
+                          foregroundColor: EvoraColors.primaryNavy,
+                        )
+                      : null,
+                  onPressed: (joined || canJoin) && !finished ? _toggleJoin : null,
+                  child: Text(
+                    !joined && !canJoin ? (finished ? 'Event sudah selesai' : full ? 'Kuota penuh' : 'Pendaftaran ditutup') : label,
+                  ),
                 ),
               ),
-            ],
-            if (_isSuper && (e.approval == 'pending' || e.approval == 'approved')) ...[
-              const SizedBox(height: 14),
-              _superActions(e),
-            ],
-            if (approved) ...[
-              const SizedBox(height: 14),
-              _commentsSection(),
-            ],
-            const SizedBox(height: 24),
-          ],
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _donation(DonationDetail d) => EvoraCard(
-        margin: const EdgeInsets.only(top: 14),
-        borderColor: EvoraColors.success.withValues(alpha: .28),
-        padding: const EdgeInsets.all(20),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget _body(EventItem e) {
+    final approved = e.approval == 'approved';
+    final joined = _part != null;
+    final finished = e.timeStatus == 'finished';
+
+    final unifiedCard = Container(
+      decoration: BoxDecoration(
+        color: EvoraColors.white,
+        borderRadius: BorderRadius.only(
+          topLeft: const Radius.circular(24),
+          topRight: const Radius.circular(24),
+          bottomLeft: Radius.circular(e.bannerUrl != null ? 16 : 24),
+          bottomRight: Radius.circular(e.bannerUrl != null ? 16 : 24),
+        ),
+        border: Border.all(color: EvoraColors.border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A243B70),
+            blurRadius: 14,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          pill(typeLabel(e.type), typeColor(e.type)),
+          if (approved) pill(timeLabel(e.timeStatus), timeColor(e.timeStatus)),
+          if (joined) pill('Terdaftar', EvoraColors.success),
+          if (!approved) pill(approvalLabel(e.approval), approvalColor(e.approval)),
+        ]),
+        const SizedBox(height: 12),
+        Text(e.title, style: Theme.of(context).textTheme.headlineSmall),
+        const SizedBox(height: 6),
+        Row(children: [
+          const Icon(Icons.groups_outlined, size: 17, color: EvoraColors.primaryNavy),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '${e.orgName} - ${e.orgFaculty}',
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: EvoraColors.primaryNavy),
+            ),
+          ),
+        ]),
+        const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Divider()),
+        _row(Icons.schedule_outlined, '${fmtDate(e.startAt)}\ns.d. ${fmtDate(e.endAt)}'),
+        const SizedBox(height: 4),
+        if (e.locationType == 'online')
+          _row(
+            Icons.videocam_outlined,
+            e.meetingUrl ?? 'Online',
+            iconColor: e.meetingUrl != null ? EvoraColors.primaryBlue : EvoraColors.primaryNavy,
+            onTap: e.meetingUrl == null ? null : () => openUrl(e.meetingUrl!),
+          )
+        else
+          _row(Icons.place_outlined, e.location ?? 'Lokasi belum diisi'),
+        const SizedBox(height: 4),
+        _row(Icons.person_outline_rounded, 'PJ: ${e.picName}'),
+        const SizedBox(height: 4),
+        _row(
+          Icons.phone_outlined,
+          e.picPhone,
+          iconColor: EvoraColors.primaryBlue,
+          onTap: () => callPhone(e.picPhone),
+        ),
+        const SizedBox(height: 4),
+        _row(
+          Icons.chat_outlined,
+          'Hubungi via WhatsApp',
+          iconBg: EvoraColors.successSoft,
+          iconColor: EvoraColors.success,
+          onTap: () => openWhatsapp(e.picPhone, text: 'Halo, saya ingin bertanya tentang "${e.title}" di Evora'),
+        ),
+        if (_isUser && approved && e.type != 'donation' && joined && !finished) ...[
+          const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider()),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: EvoraColors.lightBackground,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: EvoraColors.border),
+            ),
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Ingatkan saya', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+              subtitle: const Text(
+                'Notifikasi H-1 dan 1 jam sebelum mulai',
+                style: TextStyle(fontSize: 12.5, color: EvoraColors.secondaryText),
+              ),
+              value: _part!['reminder_enabled'] == true,
+              onChanged: _setReminder,
+            ),
+          ),
+        ],
+        if (e.rejectReason != null && e.approval == 'rejected')
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(top: 14),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: EvoraColors.dangerSoft,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: EvoraColors.danger.withValues(alpha: .2)),
+            ),
+            child: Text(
+              'Alasan penolakan: ${e.rejectReason}',
+              style: const TextStyle(color: EvoraColors.danger, fontSize: 13.5),
+            ),
+          ),
+        const Padding(padding: EdgeInsets.symmetric(vertical: 18), child: Divider()),
+        Text('Deskripsi Kegiatan', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 10),
+        Text(e.description, style: Theme.of(context).textTheme.bodyLarge),
+        if (e.type == 'registration') ...[
+          const Padding(padding: EdgeInsets.symmetric(vertical: 18), child: Divider()),
+          Text('Pendaftaran & Kuota', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 10),
+          _row(Icons.how_to_reg_outlined, 'Pendaftaran wajib. Ditutup: ${fmtDate(e.registrationDeadline ?? e.startAt)}'),
+          if (e.quota != null) ...[
+            const SizedBox(height: 4),
+            _row(Icons.event_seat_outlined, 'Kuota: $_count / ${e.quota} terisi'),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: e.quota! > 0 ? (_count / e.quota!).clamp(0.0, 1.0) : 0.0,
+                minHeight: 8,
+                backgroundColor: EvoraColors.softBlue,
+                color: _count >= e.quota! ? EvoraColors.danger : EvoraColors.primaryBlue,
+              ),
+            ),
+          ],
+        ],
+        if (e.type == 'donation' && _d != null) ...[
+          const Padding(padding: EdgeInsets.symmetric(vertical: 18), child: Divider()),
+          _donationSection(_d!),
+        ],
+      ]),
+    );
+
+    return RefreshIndicator(
+      color: EvoraColors.primaryBlue,
+      onRefresh: _load,
+      child: EvoraContainer(
+        maxWidth: 880,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final posterHeight = math.min(constraints.maxWidth * 9 / 16, 420.0);
+            return ListView(
+              padding: const EdgeInsets.only(bottom: 24),
+              children: [
+                if (e.bannerUrl != null)
+                  Stack(
+                    children: [
+                      SizedBox(
+                        width: double.infinity,
+                        height: posterHeight,
+                        child: Image.network(
+                          e.bannerUrl!,
+                          width: double.infinity,
+                          height: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            color: EvoraColors.softBlue.withValues(alpha: .45),
+                            child: const Center(
+                              child: Icon(Icons.image_not_supported_outlined, size: 40, color: EvoraColors.primaryBlue),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.only(top: math.max(0, posterHeight - 20)),
+                        child: unifiedCard,
+                      ),
+                    ],
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: unifiedCard,
+                  ),
+                if (!_isUser && !_isSuper && e.type != 'donation' && approved)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.people_outline_rounded, size: 20),
+                        label: const Text('Lihat peserta'),
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => ParticipantsPage(eventId: e.id, title: e.title)),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (_isSuper && (e.approval == 'pending' || e.approval == 'approved'))
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                    child: _superActions(e),
+                  ),
+                if (approved)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                    child: _commentsSection(),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _donationSection(DonationDetail d) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Row(children: [
             Container(
               padding: const EdgeInsets.all(8),
@@ -369,13 +532,32 @@ class _EventDetailPageState extends State<EventDetailPage> {
             const SizedBox(width: 12),
             Text('Informasi Donasi', style: Theme.of(context).textTheme.titleMedium),
           ]),
-          const SizedBox(height: 14),
-          _row(Icons.volunteer_activism_outlined, 'Penerima: ${d.recipientName}'),
-          if (d.purpose != null) _row(Icons.flag_outlined, 'Tujuan: ${d.purpose}'),
-          if (d.targetAmount != null) _row(Icons.savings_outlined, 'Target: ${fmtRupiah(d.targetAmount!)}'),
-          if (d.deadline != null) _row(Icons.event_outlined, 'Batas donasi: ${fmtDate(d.deadline!)}'),
+          const SizedBox(height: 12),
+          _row(
+            Icons.volunteer_activism_outlined,
+            'Penerima: ${d.recipientName}',
+            iconBg: EvoraColors.successSoft,
+            iconColor: EvoraColors.success,
+          ),
+          if (d.purpose != null) ...[
+            const SizedBox(height: 4),
+            _row(Icons.flag_outlined, 'Tujuan: ${d.purpose}'),
+          ],
+          if (d.targetAmount != null) ...[
+            const SizedBox(height: 4),
+            _row(
+              Icons.savings_outlined,
+              'Target: ${fmtRupiah(d.targetAmount!)}',
+              iconBg: EvoraColors.successSoft,
+              iconColor: EvoraColors.success,
+            ),
+          ],
+          if (d.deadline != null) ...[
+            const SizedBox(height: 4),
+            _row(Icons.event_outlined, 'Batas donasi: ${fmtDate(d.deadline!)}'),
+          ],
           if (d.accountNumber != null) ...[
-            const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider()),
+            const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
@@ -434,7 +616,7 @@ class _EventDetailPageState extends State<EventDetailPage> {
             ),
           ],
           if (d.transparencyNote != null) ...[
-            const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider()),
+            const SizedBox(height: 14),
             Text('Transparansi: ${d.transparencyNote}', style: const TextStyle(fontSize: 13.5, height: 1.45)),
           ],
           const SizedBox(height: 14),
@@ -451,44 +633,8 @@ class _EventDetailPageState extends State<EventDetailPage> {
               style: TextStyle(fontSize: 12, color: EvoraColors.secondaryText, height: 1.45),
             ),
           ),
-        ]),
-      );
-
-  Widget _userActions(EventItem e) {
-    if (e.type == 'donation') return const SizedBox.shrink();
-    final isReg = e.type == 'registration';
-    final joined = _part != null;
-    final finished = e.timeStatus == 'finished';
-    final full = isReg && e.quota != null && _count >= e.quota!;
-    final canJoin = !finished && !(isReg && (e.registrationClosed || full));
-    final label = isReg ? (joined ? 'Batalkan Pendaftaran' : 'Daftar Sekarang') : (joined ? 'Batal Ikut' : 'Saya Akan Ikut');
-    return EvoraCard(
-      padding: const EdgeInsets.all(16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        FilledButton(
-          style: joined
-              ? FilledButton.styleFrom(
-                  backgroundColor: EvoraColors.softBlue,
-                  foregroundColor: EvoraColors.primaryNavy,
-                )
-              : null,
-          onPressed: (joined || canJoin) && !finished ? _toggleJoin : null,
-          child: Text(!joined && !canJoin ? (finished ? 'Event sudah selesai' : full ? 'Kuota penuh' : 'Pendaftaran ditutup') : label),
-        ),
-        if (joined && !finished) ...[
-          const SizedBox(height: 8),
-          const Divider(),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Ingatkan saya', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-            subtitle: const Text('Notifikasi H-1 dan 1 jam sebelum mulai', style: TextStyle(fontSize: 12.5, color: EvoraColors.secondaryText)),
-            value: _part!['reminder_enabled'] == true,
-            onChanged: _setReminder,
-          ),
         ],
-      ]),
-    );
-  }
+      );
 
   Widget _superActions(EventItem e) => EvoraCard(
         padding: const EdgeInsets.all(16),
