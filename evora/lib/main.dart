@@ -4,6 +4,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/config.dart';
 import 'core/reminders.dart';
+import 'core/theme.dart';
 import 'data/auth_repository.dart';
 import 'features/auth/account_page.dart';
 import 'features/auth/login_page.dart';
@@ -23,7 +24,7 @@ class EvoraApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
         title: 'Evora',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
+        theme: buildEvoraTheme(),
         home: const AuthGate(),
       );
 }
@@ -38,14 +39,54 @@ class AuthGate extends ConsumerWidget {
     if (Supabase.instance.client.auth.currentSession == null) return const LoginPage();
 
     return ref.watch(profileProvider).when(
-          loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+          loading: () => const Scaffold(
+            body: Center(
+              child: CircularProgressIndicator(color: EvoraColors.primaryBlue),
+            ),
+          ),
           error: (e, _) => Scaffold(
             body: Center(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const Text('Gagal memuat profil'),
-                TextButton(onPressed: () => ref.invalidate(profileProvider), child: const Text('Coba lagi')),
-                TextButton(onPressed: () => ref.read(authRepoProvider).signOut(), child: const Text('Keluar')),
-              ]),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 360),
+                  child: Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: EvoraColors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: EvoraColors.border),
+                    ),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: const BoxDecoration(
+                          color: EvoraColors.dangerSoft,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.error_outline_rounded, color: EvoraColors.danger, size: 28),
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Gagal memuat profil',
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: EvoraColors.mainText),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        OutlinedButton(
+                          onPressed: () => ref.read(authRepoProvider).signOut(),
+                          child: const Text('Keluar'),
+                        ),
+                        const SizedBox(width: 8),
+                        FilledButton(
+                          onPressed: () => ref.invalidate(profileProvider),
+                          child: const Text('Coba lagi'),
+                        ),
+                      ]),
+                    ]),
+                  ),
+                ),
+              ),
             ),
           ),
           data: (p) {

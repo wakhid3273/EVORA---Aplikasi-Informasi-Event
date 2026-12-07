@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme.dart';
 import '../../core/utils.dart';
 import '../../data/api.dart';
 import '../../data/auth_repository.dart';
@@ -21,10 +22,22 @@ class _AdminEventsPageState extends State<AdminEventsPage> {
   @override
   Widget build(BuildContext context) => AsyncView<Org?>(
         future: _org,
-        onRetry: () => setState(() { _org = Api.myOrg(); }),
+        onRetry: () => setState(() {
+          _org = Api.myOrg();
+        }),
         builder: (c, org) {
-          if (org == null) return const EmptyState(icon: Icons.link_off, text: 'Akun ini belum terhubung ke organisasi.\nHubungi super admin.');
-          if (!org.isActive) return const EmptyState(icon: Icons.block, text: 'Organisasi Anda dinonaktifkan oleh super admin.');
+          if (org == null) {
+            return const EmptyState(
+              icon: Icons.link_off_rounded,
+              text: 'Akun ini belum terhubung ke organisasi.\nHubungi super admin.',
+            );
+          }
+          if (!org.isActive) {
+            return const EmptyState(
+              icon: Icons.block_rounded,
+              text: 'Organisasi Anda dinonaktifkan oleh super admin.',
+            );
+          }
           return _List(org: org, me: widget.me);
         },
       );
@@ -40,7 +53,9 @@ class _List extends StatefulWidget {
 
 class _ListState extends State<_List> {
   late Future<List<EventItem>> _f = Api.myEvents(widget.org.id);
-  void _reload() => setState(() { _f = Api.myEvents(widget.org.id); });
+  void _reload() => setState(() {
+        _f = Api.myEvents(widget.org.id);
+      });
 
   Future<void> _run(Future<void> Function() job, String ok) async {
     try {
@@ -61,42 +76,62 @@ class _ListState extends State<_List> {
   Widget _footer(EventItem e) {
     final a = e.approval;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      if (a == 'rejected' && e.rejectReason != null)
-        Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Text('Ditolak: ${e.rejectReason}', style: const TextStyle(color: Colors.red))),
-      if (a == 'rejected' && e.rejectReason == null)
-        const Padding(padding: EdgeInsets.only(bottom: 4), child: Text('Ditolak tanpa alasan.', style: TextStyle(color: Colors.red))),
-      Wrap(spacing: 4, children: [
-        if (a != 'cancelled') TextButton.icon(icon: const Icon(Icons.edit, size: 16), label: const Text('Edit'), onPressed: () => _edit(e)),
+      if (a == 'rejected')
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: EvoraColors.dangerSoft,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            e.rejectReason != null ? 'Ditolak: ${e.rejectReason}' : 'Ditolak tanpa alasan.',
+            style: const TextStyle(color: EvoraColors.danger, fontSize: 12.5),
+          ),
+        ),
+      Wrap(spacing: 4, runSpacing: 4, children: [
+        if (a != 'cancelled')
+          TextButton.icon(
+            icon: const Icon(Icons.edit_outlined, size: 16),
+            label: const Text('Edit'),
+            onPressed: () => _edit(e),
+          ),
         if (a == 'draft' || a == 'rejected')
           TextButton.icon(
-              icon: const Icon(Icons.send, size: 16),
-              label: Text(a == 'rejected' ? 'Ajukan ulang' : 'Ajukan'),
-              onPressed: () => _run(() => Api.setEventApproval(e.id, 'pending'), 'Diajukan ke super admin')),
+            icon: const Icon(Icons.send_outlined, size: 16),
+            label: Text(a == 'rejected' ? 'Ajukan ulang' : 'Ajukan'),
+            onPressed: () => _run(() => Api.setEventApproval(e.id, 'pending'), 'Diajukan ke super admin'),
+          ),
         if (a == 'approved' && e.type != 'donation')
           TextButton.icon(
-              icon: const Icon(Icons.people, size: 16),
-              label: const Text('Peserta'),
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ParticipantsPage(eventId: e.id, title: e.title)))),
+            icon: const Icon(Icons.people_outline_rounded, size: 16),
+            label: const Text('Peserta'),
+            onPressed: () =>
+                Navigator.push(context, MaterialPageRoute(builder: (_) => ParticipantsPage(eventId: e.id, title: e.title))),
+          ),
         if (a == 'approved' || a == 'pending')
           TextButton.icon(
-              icon: const Icon(Icons.cancel, size: 16),
-              label: const Text('Batalkan'),
-              onPressed: () async {
-                if (await confirm(context, 'Batalkan event?', 'Event tidak akan tampil lagi untuk pengguna.')) {
-                  _run(() => Api.setEventApproval(e.id, 'cancelled'), 'Event dibatalkan');
-                }
-              }),
+            style: TextButton.styleFrom(foregroundColor: EvoraColors.warning),
+            icon: const Icon(Icons.cancel_outlined, size: 16),
+            label: const Text('Batalkan'),
+            onPressed: () async {
+              if (await confirm(context, 'Batalkan event?', 'Event tidak akan tampil lagi untuk pengguna.')) {
+                _run(() => Api.setEventApproval(e.id, 'cancelled'), 'Event dibatalkan');
+              }
+            },
+          ),
         if (a == 'draft' || a == 'rejected' || a == 'cancelled')
           TextButton.icon(
-              icon: const Icon(Icons.delete, size: 16),
-              label: const Text('Hapus'),
-              onPressed: () async {
-                if (await confirm(context, 'Hapus event?', 'Event dihapus dari daftar Anda.')) {
-                  _run(() => Api.softDeleteEvent(e.id), 'Event dihapus');
-                }
-              }),
+            style: TextButton.styleFrom(foregroundColor: EvoraColors.danger),
+            icon: const Icon(Icons.delete_outline_rounded, size: 16),
+            label: const Text('Hapus'),
+            onPressed: () async {
+              if (await confirm(context, 'Hapus event?', 'Event dihapus dari daftar Anda.')) {
+                _run(() => Api.softDeleteEvent(e.id), 'Event dihapus');
+              }
+            },
+          ),
       ]),
     ]);
   }
@@ -104,31 +139,40 @@ class _ListState extends State<_List> {
   @override
   Widget build(BuildContext context) => Scaffold(
         floatingActionButton: FloatingActionButton.extended(
-            onPressed: () => _edit(null), icon: const Icon(Icons.add), label: const Text('Buat Event')),
+          onPressed: () => _edit(null),
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('Buat Event'),
+        ),
         body: RefreshIndicator(
-          onRefresh: () async { _reload(); await _f; },
-          child: AsyncView<List<EventItem>>(
-            future: _f,
-            onRetry: _reload,
-            builder: (c, list) => list.isEmpty
-                ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: const [
-                    SizedBox(height: 100),
-                    EmptyState(icon: Icons.event_note, text: 'Belum ada event.\nKetuk "Buat Event" untuk memulai.'),
-                  ])
-                : ListView.builder(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
-                    itemCount: list.length,
-                    itemBuilder: (c, i) => EventCard(
-                      e: list[i],
-                      showApproval: true,
-                      footer: _footer(list[i]),
-                      onTap: () async {
-                        await openEvent(c, widget.me, list[i].id);
-                        _reload();
-                      },
+          color: EvoraColors.primaryBlue,
+          onRefresh: () async {
+            _reload();
+            await _f;
+          },
+          child: EvoraContainer(
+            maxWidth: 1160,
+            child: AsyncView<List<EventItem>>(
+              future: _f,
+              onRetry: _reload,
+              builder: (c, list) => list.isEmpty
+                  ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: const [
+                      SizedBox(height: 100),
+                      EmptyState(icon: Icons.event_note_outlined, text: 'Belum ada event.\nKetuk "Buat Event" untuk memulai.'),
+                    ])
+                  : ResponsiveEventList(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 92),
+                      itemCount: list.length,
+                      itemBuilder: (c, i) => EventCard(
+                        e: list[i],
+                        showApproval: true,
+                        footer: _footer(list[i]),
+                        onTap: () async {
+                          await openEvent(c, widget.me, list[i].id);
+                          _reload();
+                        },
+                      ),
                     ),
-                  ),
+            ),
           ),
         ),
       );

@@ -35,8 +35,9 @@ Future<bool> confirm(BuildContext c, String title, String msg) async {
     builder: (ctx) => AlertDialog(
       title: Text(title),
       content: Text(msg),
+      actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+        OutlinedButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
         FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Ya')),
       ],
     ),
@@ -52,15 +53,19 @@ Future<String?> askText(BuildContext c, String title, String label,
     context: c,
     builder: (ctx) => AlertDialog(
       title: Text(title),
-      content: TextField(
-        controller: ctrl,
-        autofocus: true,
-        obscureText: obscure,
-        maxLines: obscure ? 1 : (multiline ? 3 : 1),
-        decoration: InputDecoration(labelText: label),
+      content: SizedBox(
+        width: 360,
+        child: TextField(
+          controller: ctrl,
+          autofocus: true,
+          obscureText: obscure,
+          maxLines: obscure ? 1 : (multiline ? 3 : 1),
+          decoration: InputDecoration(labelText: label),
+        ),
       ),
+      actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+        OutlinedButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
         FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: Text(okText)),
       ],
     ),
