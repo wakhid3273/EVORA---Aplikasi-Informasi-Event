@@ -6,28 +6,27 @@ import '../data/models.dart';
 Widget pill(String t, Color c) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: c.withValues(alpha: .10),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: c.withValues(alpha: .22), width: 0.8),
+        color: c.withValues(alpha: .13),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         t,
-        style: TextStyle(fontSize: 11, color: c, fontWeight: FontWeight.w600, letterSpacing: 0.1),
+        style: TextStyle(fontSize: 11, color: c, fontWeight: FontWeight.w700, letterSpacing: 0.05),
       ),
     );
 
 String typeLabel(String t) => switch (t) { 'donation' => 'Donasi', 'registration' => 'Wajib Daftar', _ => 'Event Umum' };
 Color typeColor(String t) => switch (t) {
-      'donation' => EvoraColors.success,
-      'registration' => EvoraColors.purple,
-      _ => EvoraColors.primaryBlue,
+      'donation' => const Color(0xFF10B981),
+      'registration' => const Color(0xFFD97706),
+      _ => const Color(0xFF3256C2),
     };
 
 String timeLabel(String t) => switch (t) { 'ongoing' => 'Berlangsung', 'upcoming' => 'Akan datang', _ => 'Selesai' };
 Color timeColor(String t) => switch (t) {
-      'ongoing' => EvoraColors.warning,
-      'upcoming' => EvoraColors.teal,
-      _ => EvoraColors.secondaryText,
+      'ongoing' => const Color(0xFF10B981),
+      'upcoming' => const Color(0xFF3256C2),
+      _ => const Color(0xFF64748B),
     };
 
 String approvalLabel(String a) => switch (a) {
@@ -39,10 +38,10 @@ String approvalLabel(String a) => switch (a) {
       _ => a
     };
 Color approvalColor(String a) => switch (a) {
-      'approved' => EvoraColors.success,
-      'pending' => EvoraColors.warning,
-      'rejected' => EvoraColors.danger,
-      _ => EvoraColors.secondaryText,
+      'approved' => const Color(0xFF10B981),
+      'pending' => const Color(0xFFD97706),
+      'rejected' => const Color(0xFFE11D48),
+      _ => const Color(0xFF64748B),
     };
 
 /// Pembungkus responsif agar konten tetap nyaman dan tidak terlalu melebar di tablet/desktop.

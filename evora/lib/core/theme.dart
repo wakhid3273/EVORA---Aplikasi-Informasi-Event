@@ -1,24 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-/// Palet warna resmi Evora – Minimalist Elegant.
+/// Palet warna resmi Evora – selaras dengan biru logo EVORA.
 abstract final class EvoraColors {
-  static const primaryNavy = Color(0xFF243B70);
-  static const primaryBlue = Color(0xFF4169E1);
-  static const softBlue = Color(0xFFDCE7FF);
-  static const lightBackground = Color(0xFFF8F9FF);
+  static const primaryNavy = Color(0xFF3256C2);
+  static const primaryBlue = Color(0xFF3862D8);
+  static const softBlue = Color(0xFFE5ECFF);
+  static const lightBackground = Color(0xFFF3F6FB);
   static const white = Color(0xFFFFFFFF);
-  static const mainText = Color(0xFF1E293B);
+  static const mainText = Color(0xFF161E2E);
   static const secondaryText = Color(0xFF64748B);
-  static const border = Color(0xFFE2E8F0);
+  static const border = Color(0xFFE2E8F2);
 
-  static const success = Color(0xFF15803D);
-  static const successSoft = Color(0xFFDCFCE7);
-  static const warning = Color(0xFFB45309);
+  static const success = Color(0xFF10B981);
+  static const successSoft = Color(0xFFD1FAE5);
+  static const warning = Color(0xFFD97706);
   static const warningSoft = Color(0xFFFEF3C7);
-  static const danger = Color(0xFFDC2626);
-  static const dangerSoft = Color(0xFFFEE2E2);
+  static const danger = Color(0xFFE11D48);
+  static const dangerSoft = Color(0xFFFFE4E6);
   static const purple = Color(0xFF6D28D9);
-  static const teal = Color(0xFF0F766E);
+  static const teal = Color(0xFF0EA5A4);
 }
 
 /// Tema global aplikasi Evora.
@@ -49,78 +50,91 @@ ThemeData buildEvoraTheme() {
     borderRadius: BorderRadius.circular(12),
   );
 
+  const baseTextTheme = TextTheme(
+    displaySmall: TextStyle(
+      fontSize: 30,
+      fontWeight: FontWeight.w800,
+      color: EvoraColors.primaryNavy,
+      letterSpacing: -0.6,
+    ),
+    headlineSmall: TextStyle(
+      fontSize: 22,
+      fontWeight: FontWeight.w700,
+      color: EvoraColors.mainText,
+      letterSpacing: -0.4,
+    ),
+    titleLarge: TextStyle(
+      fontSize: 18,
+      fontWeight: FontWeight.w700,
+      color: EvoraColors.mainText,
+      letterSpacing: -0.3,
+    ),
+    titleMedium: TextStyle(
+      fontSize: 16,
+      fontWeight: FontWeight.w700,
+      color: EvoraColors.mainText,
+      letterSpacing: -0.2,
+    ),
+    titleSmall: TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+      color: EvoraColors.mainText,
+      letterSpacing: -0.1,
+    ),
+    bodyLarge: TextStyle(
+      fontSize: 15,
+      fontWeight: FontWeight.w500,
+      color: EvoraColors.mainText,
+      height: 1.48,
+    ),
+    bodyMedium: TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.w500,
+      color: EvoraColors.mainText,
+      height: 1.45,
+    ),
+    bodySmall: TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w500,
+      color: EvoraColors.secondaryText,
+      height: 1.4,
+    ),
+    labelLarge: TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0.0,
+    ),
+    labelMedium: TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+    ),
+    labelSmall: TextStyle(
+      fontSize: 11,
+      fontWeight: FontWeight.w600,
+    ),
+  );
+
   return ThemeData(
     useMaterial3: true,
     colorScheme: colorScheme,
     scaffoldBackgroundColor: EvoraColors.lightBackground,
-    textTheme: const TextTheme(
-      displaySmall: TextStyle(
-        fontSize: 30,
-        fontWeight: FontWeight.w700,
-        color: EvoraColors.primaryNavy,
-        letterSpacing: -0.5,
-      ),
-      headlineSmall: TextStyle(
-        fontSize: 22,
-        fontWeight: FontWeight.w700,
-        color: EvoraColors.mainText,
-        letterSpacing: -0.3,
-      ),
-      titleLarge: TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.w600,
-        color: EvoraColors.mainText,
-        letterSpacing: -0.2,
-      ),
-      titleMedium: TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-        color: EvoraColors.mainText,
-      ),
-      titleSmall: TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-        color: EvoraColors.mainText,
-      ),
-      bodyLarge: TextStyle(
-        fontSize: 15,
-        fontWeight: FontWeight.w400,
-        color: EvoraColors.mainText,
-        height: 1.5,
-      ),
-      bodyMedium: TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w400,
-        color: EvoraColors.mainText,
-        height: 1.45,
-      ),
-      bodySmall: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w400,
-        color: EvoraColors.secondaryText,
-        height: 1.4,
-      ),
-      labelLarge: TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.1,
-      ),
-    ),
-    appBarTheme: const AppBarTheme(
+    fontFamily: GoogleFonts.poppins(fontWeight: FontWeight.w500).fontFamily,
+    textTheme: GoogleFonts.poppinsTextTheme(baseTextTheme),
+    appBarTheme: AppBarTheme(
       backgroundColor: EvoraColors.white,
       foregroundColor: EvoraColors.mainText,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: TextStyle(
+      titleTextStyle: GoogleFonts.poppins(
         fontSize: 18,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
         color: EvoraColors.mainText,
-        letterSpacing: -0.2,
+        letterSpacing: -0.3,
       ),
-      iconTheme: IconThemeData(color: EvoraColors.mainText, size: 22),
-      shape: Border(bottom: BorderSide(color: EvoraColors.border, width: 1)),
+      iconTheme: const IconThemeData(color: EvoraColors.mainText, size: 22),
+      shape: const Border(bottom: BorderSide(color: EvoraColors.border, width: 1)),
     ),
     cardTheme: CardThemeData(
       color: EvoraColors.white,

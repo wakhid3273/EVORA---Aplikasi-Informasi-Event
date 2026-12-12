@@ -6,6 +6,7 @@ import '../../core/utils.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
 import '../../widgets/common.dart';
+import '../super_admin/super_admin_ui.dart';
 
 class EventFormPage extends StatefulWidget {
   final Org org;
@@ -113,26 +114,50 @@ class _EventFormPageState extends State<EventFormPage> {
 
   String _fmtWib(DateTime d) => '${fmtDay(wibToUtc(d))}, ${d.hour.toString().padLeft(2, '0')}.${d.minute.toString().padLeft(2, '0')} WIB';
 
+  InputDecoration _softDeco(String label, {Widget? prefixIcon, Widget? suffixIcon}) => InputDecoration(
+        labelText: label,
+        prefixIcon: prefixIcon,
+        suffixIcon: suffixIcon,
+        filled: true,
+        fillColor: SaColors.canvas,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: SaColors.navyAnchor, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: SaColors.crimson, width: 1.2),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: SaColors.crimson, width: 1.5),
+        ),
+      );
+
   Widget _dateField(String label, DateTime? v, void Function(DateTime?) set, {bool optional = false}) => Padding(
-        padding: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.only(bottom: 12),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           onTap: () async {
             final r = await _pickDateTime(v);
             if (r != null) setState(() => set(r));
           },
           child: InputDecorator(
-            decoration: InputDecoration(
-              labelText: label + (optional ? ' (opsional)' : ''),
-              prefixIcon: const Icon(Icons.calendar_month_outlined, size: 20),
+            decoration: _softDeco(
+              label + (optional ? ' (opsional)' : ''),
+              prefixIcon: const Icon(Icons.calendar_month_outlined, size: 19, color: SaColors.muted),
               suffixIcon: v != null && optional
                   ? IconButton(icon: const Icon(Icons.clear_rounded, size: 18), onPressed: () => setState(() => set(null)))
-                  : const Icon(Icons.edit_calendar_outlined, size: 18),
+                  : const Icon(Icons.edit_calendar_outlined, size: 18, color: SaColors.muted),
             ),
             child: Text(
               v == null ? 'Pilih tanggal & jam' : _fmtWib(v),
               style: TextStyle(
-                color: v == null ? EvoraColors.secondaryText : EvoraColors.mainText,
+                color: v == null ? SaColors.muted : SaColors.ink,
+                fontWeight: v == null ? FontWeight.w500 : FontWeight.w600,
                 fontSize: 14,
               ),
             ),
@@ -143,12 +168,12 @@ class _EventFormPageState extends State<EventFormPage> {
   Widget _text(TextEditingController c, String l,
           {bool required = true, int lines = 1, TextInputType? type, String? Function(String?)? validator}) =>
       Padding(
-        padding: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.only(bottom: 12),
         child: TextFormField(
           controller: c,
           maxLines: lines,
           keyboardType: type,
-          decoration: InputDecoration(labelText: l + (required ? '' : ' (opsional)')),
+          decoration: _softDeco(l + (required ? '' : ' (opsional)')),
           validator: validator ?? (required ? (v) => (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null : null),
         ),
       );
@@ -275,196 +300,294 @@ class _EventFormPageState extends State<EventFormPage> {
     }
   }
 
+  Widget _sectionTitle(IconData icon, String title, String subtitle) => Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: EvoraColors.softBlue,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 18, color: EvoraColors.primaryNavy),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: EvoraColors.primaryNavy),
+                  ),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(fontSize: 12, color: EvoraColors.secondaryText),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final a = _ex?.approval;
     final cancelled = a == 'cancelled';
     final canResubmit = _ex == null || a == 'draft' || a == 'rejected';
     return Scaffold(
-      appBar: AppBar(title: Text(_ex == null ? 'Buat Event' : 'Edit Event')),
-      body: cancelled
-          ? const EmptyState(icon: Icons.block_rounded, text: 'Event yang dibatalkan tidak bisa diedit.')
-          : EvoraContainer(
-              maxWidth: 740,
-              child: Form(
-                key: _form,
-                child: ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    if (a == 'approved') ...[
-                      EvoraCard(
-                        color: EvoraColors.softBlue.withValues(alpha: .45),
-                        borderColor: EvoraColors.primaryBlue.withValues(alpha: .25),
-                        padding: const EdgeInsets.all(14),
-                        child: const Row(children: [
-                          Icon(Icons.info_outline_rounded, color: EvoraColors.primaryNavy, size: 20),
-                          SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              'Event ini sudah disetujui. Perubahan langsung tayang tanpa ACC ulang.',
-                              style: TextStyle(fontSize: 13.5, color: EvoraColors.primaryNavy),
-                            ),
-                          ),
-                        ]),
-                      ),
-                      const SizedBox(height: 14),
-                    ],
-                    EvoraCard(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('Informasi Dasar', style: Theme.of(context).textTheme.titleMedium),
-                        const SizedBox(height: 16),
-                        DropdownButtonFormField<String>(
-                          value: _type,
-                          isExpanded: true,
-                          decoration: const InputDecoration(labelText: 'Jenis kegiatan'),
-                          items: const [
-                            DropdownMenuItem(value: 'info', child: Text('Event Umum (boleh ikut / tidak)')),
-                            DropdownMenuItem(value: 'registration', child: Text('Event Wajib Daftar')),
-                            DropdownMenuItem(value: 'donation', child: Text('Donasi')),
-                          ],
-                          onChanged: (v) => setState(() => _type = v!),
-                        ),
-                        const SizedBox(height: 14),
-                        _text(_title, 'Nama kegiatan'),
-                        _text(_picName, 'Penanggung jawab'),
-                        _text(_picPhone, 'Nomor telepon penanggung jawab', type: TextInputType.phone),
-                        _text(_desc, 'Deskripsi kegiatan', lines: 5),
-                      ]),
+      backgroundColor: SaColors.canvas,
+      body: Column(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+              child: Row(
+                children: [
+                  Container(
+                    decoration: const BoxDecoration(
+                      color: SaColors.surface,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(color: Color(0x14161E2E), blurRadius: 10, offset: Offset(0, 3)),
+                      ],
                     ),
-                    const SizedBox(height: 14),
-                    EvoraCard(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Text('Waktu, Lokasi & Media', style: Theme.of(context).textTheme.titleMedium),
-                        const SizedBox(height: 16),
-                        _dateField('Waktu mulai (WIB)', _start, (v) => _start = v),
-                        _dateField('Waktu selesai (WIB)', _end, (v) => _end = v),
-                        SegmentedButton<String>(
-                          style: SegmentedButton.styleFrom(
-                            selectedBackgroundColor: EvoraColors.softBlue,
-                            selectedForegroundColor: EvoraColors.primaryNavy,
-                            side: const BorderSide(color: EvoraColors.border),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                          segments: const [
-                            ButtonSegment(value: 'offline', label: Text('Offline'), icon: Icon(Icons.place_outlined, size: 18)),
-                            ButtonSegment(value: 'online', label: Text('Online'), icon: Icon(Icons.videocam_outlined, size: 18)),
-                          ],
-                          selected: {_locType},
-                          onSelectionChanged: (s) => setState(() => _locType = s.first),
-                        ),
-                        const SizedBox(height: 14),
-                        if (_locType == 'offline')
-                          _text(_location, 'Lokasi')
-                        else
-                          _text(_meeting, 'Link meeting / streaming', type: TextInputType.url),
-                        _imageField('Poster / banner', _bannerUrl, _bannerFile, () async {
-                          final f = await _pickImage();
-                          if (f != null) setState(() => _bannerFile = f);
-                        }, () => setState(() {
-                              _bannerFile = null;
-                              _bannerUrl = null;
-                            })),
-                      ]),
+                    child: IconButton(
+                      tooltip: 'Kembali',
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19, color: SaColors.ink),
+                      onPressed: () => Navigator.pop(context),
                     ),
-                    if (_type == 'registration') ...[
-                      const SizedBox(height: 14),
-                      EvoraCard(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('Pengaturan Pendaftaran', style: Theme.of(context).textTheme.titleMedium),
-                          const SizedBox(height: 16),
-                          _text(_quota, 'Kuota peserta',
-                              required: false,
-                              type: TextInputType.number,
-                              validator: (v) => (v != null && v.isNotEmpty && (int.tryParse(v) ?? 0) <= 0) ? 'Harus angka > 0' : null),
-                          _dateField('Batas pendaftaran (WIB)', _regDeadline, (v) => _regDeadline = v, optional: true),
-                          const Text(
-                            'Jika batas pendaftaran kosong, pendaftaran ditutup saat event dimulai.',
-                            style: TextStyle(fontSize: 12, color: EvoraColors.secondaryText),
-                          ),
-                        ]),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      _ex == null ? 'Buat Event' : 'Edit Event',
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: SaColors.ink,
+                        letterSpacing: -0.5,
                       ),
-                    ],
-                    if (_type == 'donation') ...[
-                      const SizedBox(height: 14),
-                      EvoraCard(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('Data Donasi', style: Theme.of(context).textTheme.titleMedium),
-                          const SizedBox(height: 12),
-                          if (_loadingDonation)
-                            const Padding(
-                              padding: EdgeInsets.only(bottom: 12),
-                              child: LinearProgressIndicator(color: EvoraColors.primaryBlue),
-                            ),
-                          _text(_recipient, 'Nama penerima donasi'),
-                          _text(_purpose, 'Tujuan donasi', required: false, lines: 2),
-                          _text(_target, 'Target dana (Rp)', required: false, type: TextInputType.number),
-                          _dateField('Batas waktu donasi (WIB)', _donDeadline, (v) => _donDeadline = v, optional: true),
-                          _text(_bank, 'Nama bank / e-wallet', required: false),
-                          _text(_accNo, 'Nomor rekening', required: false, type: TextInputType.number),
-                          _text(_accHolder, 'Atas nama', required: false),
-                          _imageField('QRIS', _qrisUrl, _qrisFile, () async {
-                            final f = await _pickImage();
-                            if (f != null) setState(() => _qrisFile = f);
-                          }, () => setState(() {
-                                _qrisFile = null;
-                                _qrisUrl = null;
-                              })),
-                          _text(_transparency, 'Keterangan transparansi (laporan dana, konfirmasi transfer, dll)', required: false, lines: 3),
-                          const Text(
-                            'Isi minimal nomor rekening atau QRIS. Transparansi dana adalah tanggung jawab penyelenggara.',
-                            style: TextStyle(fontSize: 12, color: EvoraColors.secondaryText),
-                          ),
-                        ]),
-                      ),
-                    ],
-                    const SizedBox(height: 14),
-                    EvoraCard(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        CheckboxListTile(
-                          contentPadding: EdgeInsets.zero,
-                          value: _agreed,
-                          onChanged: (v) => setState(() => _agreed = v ?? false),
-                          controlAffinity: ListTileControlAffinity.leading,
-                          title: const Text(
-                            'Saya menyatakan data di atas benar dan bertanggung jawab penuh atas kegiatan ini. '
-                            'Evora hanya wadah informasi.',
-                            style: TextStyle(fontSize: 13.5, height: 1.45),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        if (canResubmit) ...[
-                          FilledButton.icon(
-                            onPressed: _saving ? null : () => _save(true),
-                            icon: const Icon(Icons.send_rounded, size: 18),
-                            label: Text(a == 'rejected' ? 'Simpan & Ajukan Ulang' : 'Simpan & Ajukan ke Super Admin'),
-                          ),
-                          const SizedBox(height: 10),
-                          OutlinedButton(
-                            onPressed: _saving ? null : () => _save(false),
-                            child: const Text('Simpan saja'),
-                          ),
-                        ] else
-                          FilledButton(
-                            onPressed: _saving ? null : () => _save(false),
-                            child: const Text('Simpan Perubahan'),
-                          ),
-                        if (_saving)
-                          const Padding(
-                            padding: EdgeInsets.only(top: 14),
-                            child: Center(child: CircularProgressIndicator(color: EvoraColors.primaryBlue)),
-                          ),
-                      ]),
                     ),
-                    const SizedBox(height: 24),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
+          ),
+          Expanded(
+            child: cancelled
+                ? const EmptyState(icon: Icons.block_rounded, text: 'Event yang dibatalkan tidak bisa diedit.')
+                : EvoraContainer(
+                    maxWidth: 740,
+                    child: Form(
+                      key: _form,
+                      child: ListView(
+                        physics: saScrollPhysics,
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                        children: [
+                          if (a == 'approved') ...[
+                            SaBentoCard(
+                              radius: 20,
+                              color: SaColors.softBlue,
+                              padding: const EdgeInsets.all(14),
+                              child: const Row(children: [
+                                Icon(Icons.info_outline_rounded, color: SaColors.navyAnchor, size: 20),
+                                SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    'Event ini sudah disetujui. Perubahan langsung tayang tanpa ACC ulang.',
+                                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: SaColors.navyAnchor),
+                                  ),
+                                ),
+                              ]),
+                            ),
+                            const SizedBox(height: 14),
+                          ],
+                          SaBentoCard(
+                            radius: 24,
+                            padding: const EdgeInsets.all(18),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              _sectionTitle(Icons.article_outlined, 'Informasi Dasar', 'Jenis, judul, penanggung jawab & deskripsi'),
+                              DropdownButtonFormField<String>(
+                                initialValue: _type,
+                                isExpanded: true,
+                                decoration: _softDeco('Jenis kegiatan'),
+                                items: const [
+                                  DropdownMenuItem(value: 'info', child: Text('Event Umum (boleh ikut / tidak)')),
+                                  DropdownMenuItem(value: 'registration', child: Text('Event Wajib Daftar')),
+                                  DropdownMenuItem(value: 'donation', child: Text('Donasi')),
+                                ],
+                                onChanged: (v) => setState(() => _type = v!),
+                              ),
+                              const SizedBox(height: 12),
+                              _text(_title, 'Nama kegiatan'),
+                              _text(_picName, 'Penanggung jawab'),
+                              _text(_picPhone, 'Nomor telepon penanggung jawab', type: TextInputType.phone),
+                              _text(_desc, 'Deskripsi kegiatan', lines: 5),
+                            ]),
+                          ),
+                          const SizedBox(height: 14),
+                          SaBentoCard(
+                            radius: 24,
+                            padding: const EdgeInsets.all(18),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                              _sectionTitle(Icons.schedule_rounded, 'Waktu, Lokasi & Media', 'Jadwal pelaksanaan (WIB) dan poster acara'),
+                              _dateField('Waktu mulai (WIB)', _start, (v) => _start = v),
+                              _dateField('Waktu selesai (WIB)', _end, (v) => _end = v),
+                              SaSegmentedTabs(
+                                index: _locType == 'offline' ? 0 : 1,
+                                onChanged: (idx) => setState(() => _locType = idx == 0 ? 'offline' : 'online'),
+                                tabs: const [
+                                  (label: 'Offline', count: null),
+                                  (label: 'Online', count: null),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              if (_locType == 'offline')
+                                _text(_location, 'Lokasi')
+                              else
+                                _text(_meeting, 'Link meeting / streaming', type: TextInputType.url),
+                              _imageField('Poster / banner', _bannerUrl, _bannerFile, () async {
+                                final f = await _pickImage();
+                                if (f != null) setState(() => _bannerFile = f);
+                              }, () => setState(() {
+                                    _bannerFile = null;
+                                    _bannerUrl = null;
+                                  })),
+                            ]),
+                          ),
+                          if (_type == 'registration') ...[
+                            const SizedBox(height: 14),
+                            SaBentoCard(
+                              radius: 24,
+                              padding: const EdgeInsets.all(18),
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                _sectionTitle(Icons.how_to_reg_rounded, 'Pengaturan Pendaftaran', 'Kuota peserta & batas waktu daftar'),
+                                _text(_quota, 'Kuota peserta',
+                                    required: false,
+                                    type: TextInputType.number,
+                                    validator: (v) => (v != null && v.isNotEmpty && (int.tryParse(v) ?? 0) <= 0) ? 'Harus angka > 0' : null),
+                                _dateField('Batas pendaftaran (WIB)', _regDeadline, (v) => _regDeadline = v, optional: true),
+                                const Text(
+                                  'Jika batas pendaftaran kosong, pendaftaran ditutup saat event dimulai.',
+                                  style: TextStyle(fontSize: 12, color: SaColors.muted),
+                                ),
+                              ]),
+                            ),
+                          ],
+                          if (_type == 'donation') ...[
+                            const SizedBox(height: 14),
+                            SaBentoCard(
+                              radius: 24,
+                              padding: const EdgeInsets.all(18),
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                _sectionTitle(Icons.volunteer_activism_outlined, 'Data Donasi', 'Rekening, QRIS & catatan transparansi'),
+                                if (_loadingDonation)
+                                  const Padding(
+                                    padding: EdgeInsets.only(bottom: 12),
+                                    child: LinearProgressIndicator(color: SaColors.navyAnchor),
+                                  ),
+                                _text(_recipient, 'Nama penerima donasi'),
+                                _text(_purpose, 'Tujuan donasi', required: false, lines: 2),
+                                _text(_target, 'Target dana (Rp)', required: false, type: TextInputType.number),
+                                _dateField('Batas waktu donasi (WIB)', _donDeadline, (v) => _donDeadline = v, optional: true),
+                                _text(_bank, 'Nama bank / e-wallet', required: false),
+                                _text(_accNo, 'Nomor rekening', required: false, type: TextInputType.number),
+                                _text(_accHolder, 'Atas nama', required: false),
+                                _imageField('QRIS', _qrisUrl, _qrisFile, () async {
+                                  final f = await _pickImage();
+                                  if (f != null) setState(() => _qrisFile = f);
+                                }, () => setState(() {
+                                      _qrisFile = null;
+                                      _qrisUrl = null;
+                                    })),
+                                _text(_transparency, 'Keterangan transparansi (laporan dana, konfirmasi transfer, dll)', required: false, lines: 3),
+                                const Text(
+                                  'Isi minimal nomor rekening atau QRIS. Transparansi dana adalah tanggung jawab penyelenggara.',
+                                  style: TextStyle(fontSize: 12, color: SaColors.muted),
+                                ),
+                              ]),
+                            ),
+                          ],
+                          const SizedBox(height: 14),
+                          SaBentoCard(
+                            radius: 24,
+                            padding: const EdgeInsets.all(18),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                              _sectionTitle(Icons.verified_outlined, 'Konfirmasi & Publikasi', 'Pastikan seluruh informasi sudah benar'),
+                              CheckboxListTile(
+                                contentPadding: EdgeInsets.zero,
+                                value: _agreed,
+                                activeColor: SaColors.navyAnchor,
+                                onChanged: (v) => setState(() => _agreed = v ?? false),
+                                controlAffinity: ListTileControlAffinity.leading,
+                                title: const Text(
+                                  'Saya menyatakan data di atas benar dan bertanggung jawab penuh atas kegiatan ini. '
+                                  'Evora hanya wadah informasi.',
+                                  style: TextStyle(fontSize: 13, height: 1.45, color: SaColors.ink),
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              if (canResubmit) ...[
+                                SizedBox(
+                                  height: 50,
+                                  child: FilledButton.icon(
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: SaColors.navyAnchor,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                                    ),
+                                    onPressed: _saving ? null : () => _save(true),
+                                    icon: const Icon(Icons.send_rounded, size: 18),
+                                    label: Text(
+                                      a == 'rejected' ? 'Simpan & Ajukan Ulang' : 'Simpan & Ajukan ke Super Admin',
+                                      style: const TextStyle(fontWeight: FontWeight.w700),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                SizedBox(
+                                  height: 46,
+                                  child: OutlinedButton(
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: SaColors.navyAnchor,
+                                      side: const BorderSide(color: SaColors.border),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                                    ),
+                                    onPressed: _saving ? null : () => _save(false),
+                                    child: const Text('Simpan sebagai Draft', style: TextStyle(fontWeight: FontWeight.w600)),
+                                  ),
+                                ),
+                              ] else
+                                SizedBox(
+                                  height: 50,
+                                  child: FilledButton(
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: SaColors.navyAnchor,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                                    ),
+                                    onPressed: _saving ? null : () => _save(false),
+                                    child: const Text('Simpan Perubahan', style: TextStyle(fontWeight: FontWeight.w700)),
+                                  ),
+                                ),
+                              if (_saving)
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 14),
+                                  child: Center(child: CircularProgressIndicator(color: SaColors.navyAnchor)),
+                                ),
+                            ]),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+                      ),
+                    ),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }

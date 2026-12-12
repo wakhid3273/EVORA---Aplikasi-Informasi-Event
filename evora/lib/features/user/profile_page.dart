@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/theme.dart';
 import '../../core/utils.dart';
 import '../../data/api.dart';
 import '../../data/auth_repository.dart';
 import '../../widgets/common.dart';
+import '../super_admin/super_admin_ui.dart';
 import 'org_request_page.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
   final Profile me;
   const ProfilePage({super.key, required this.me});
+
   @override
   ConsumerState<ProfilePage> createState() => _ProfilePageState();
 }
@@ -39,119 +40,180 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     }
   }
 
+  InputDecoration _deco(String label, IconData icon) => InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon, size: 19, color: SaColors.muted),
+        filled: true,
+        fillColor: SaColors.canvas,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: SaColors.navyAnchor, width: 1.5),
+        ),
+      );
+
   @override
-  Widget build(BuildContext context) => EvoraContainer(
+  Widget build(BuildContext context) {
+    final displayName = (widget.me.fullName ?? '').trim().isNotEmpty ? widget.me.fullName!.trim() : 'Pengguna Evora';
+    final initial = displayName[0].toUpperCase();
+
+    return RefreshIndicator(
+      color: SaColors.navyAnchor,
+      onRefresh: () async {
+        ref.invalidate(profileProvider);
+      },
+      child: EvoraContainer(
         maxWidth: 640,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          physics: saScrollPhysics,
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 108),
           children: [
-            EvoraCard(
-              padding: const EdgeInsets.all(20),
-              child: Row(children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: const BoxDecoration(
-                    color: EvoraColors.softBlue,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.person_outline_rounded, size: 28, color: EvoraColors.primaryNavy),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(
-                      widget.me.fullName ?? 'Pengguna',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      widget.me.email,
-                      style: const TextStyle(fontSize: 13, color: EvoraColors.secondaryText),
-                    ),
-                  ]),
-                ),
-              ]),
-            ),
-            const SizedBox(height: 14),
-            EvoraCard(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+            SaBentoCard(
+              radius: 24,
+              padding: const EdgeInsets.all(18),
+              child: Row(
                 children: [
-                  Text('Informasi Profil', style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _name,
-                    decoration: const InputDecoration(
-                      labelText: 'Nama',
-                      prefixIcon: Icon(Icons.badge_outlined, size: 20),
+                  CircleAvatar(
+                    radius: 28,
+                    backgroundColor: SaColors.softBlue,
+                    child: Text(
+                      initial,
+                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: SaColors.navyAnchor),
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: _phone,
-                    keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(
-                      labelText: 'Nomor HP (opsional)',
-                      prefixIcon: Icon(Icons.phone_outlined, size: 20),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w800,
+                            color: SaColors.ink,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          widget.me.email,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12.5, color: SaColors.muted),
+                        ),
+                        const SizedBox(height: 7),
+                        saStatusPill('Mahasiswa / Umum', SaColors.navyAnchor, SaColors.softBlue),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 18),
-                  FilledButton(
-                    onPressed: _saving ? null : _save,
-                    child: _saving
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: EvoraColors.white),
-                          )
-                        : const Text('Simpan profil'),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 14),
-            EvoraCard(
+            SaBentoCard(
+              radius: 24,
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Informasi Profil',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: SaColors.ink, letterSpacing: -0.2),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _name,
+                    decoration: _deco('Nama lengkap', Icons.badge_outlined),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _phone,
+                    keyboardType: TextInputType.phone,
+                    decoration: _deco('Nomor HP (opsional)', Icons.phone_outlined),
+                  ),
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    height: 50,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: SaColors.navyAnchor,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                      ),
+                      onPressed: _saving ? null : _save,
+                      icon: _saving
+                          ? const SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: SaColors.surface),
+                            )
+                          : const Icon(Icons.save_outlined, size: 18),
+                      label: Text(
+                        _saving ? 'Menyimpan...' : 'Simpan Profil',
+                        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            SaBentoCard(
+              radius: 22,
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OrgRequestPage())),
               padding: const EdgeInsets.all(16),
-              child: Row(children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: EvoraColors.softBlue,
-                    borderRadius: BorderRadius.circular(12),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(11),
+                    decoration: BoxDecoration(
+                      color: SaColors.softBlue,
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: const Icon(Icons.groups_rounded, color: SaColors.navyAnchor, size: 22),
                   ),
-                  child: const Icon(Icons.groups_outlined, color: EvoraColors.primaryNavy, size: 22),
-                ),
-                const SizedBox(width: 14),
-                const Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(
-                      'Ajukan Akun Organisasi',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: EvoraColors.mainText),
+                  const SizedBox(width: 14),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Ajukan Akun Organisasi',
+                          style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: SaColors.ink),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Ingin mempublikasikan event atau donasi atas nama organisasi?',
+                          style: TextStyle(fontSize: 12.5, color: SaColors.muted),
+                        ),
+                      ],
                     ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Punya organisasi yang ingin mengadakan event atau donasi?',
-                      style: TextStyle(fontSize: 13, color: EvoraColors.secondaryText),
-                    ),
-                  ]),
-                ),
-                const Icon(Icons.chevron_right_rounded, color: EvoraColors.secondaryText),
-              ]),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, color: SaColors.navyAnchor),
+                ],
+              ),
             ),
             const SizedBox(height: 16),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: EvoraColors.danger,
-                side: BorderSide(color: EvoraColors.danger.withValues(alpha: .3)),
+            SizedBox(
+              height: 48,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: SaColors.crimson,
+                  side: BorderSide(color: SaColors.crimson.withValues(alpha: .35)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                ),
+                onPressed: () => ref.read(authRepoProvider).signOut(),
+                icon: const Icon(Icons.logout_rounded, size: 18),
+                label: const Text('Keluar dari Akun', style: TextStyle(fontWeight: FontWeight.w700)),
               ),
-              onPressed: () => ref.read(authRepoProvider).signOut(),
-              icon: const Icon(Icons.logout_rounded, size: 18),
-              label: const Text('Keluar'),
             ),
           ],
         ),
-      );
+      ),
+    );
+  }
 }

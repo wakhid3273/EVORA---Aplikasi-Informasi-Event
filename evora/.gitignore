@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Catatan lokal & environment (tidak di-commit ke Git)
+.env
+akun_demo.local.md

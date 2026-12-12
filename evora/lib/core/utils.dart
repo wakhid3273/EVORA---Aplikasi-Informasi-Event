@@ -13,8 +13,60 @@ String fmtDay(DateTime d) => DateFormat('d MMM yyyy', 'id_ID').format(toWib(d));
 String fmtRupiah(num n) =>
     NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0).format(n);
 
-void toast(BuildContext c, String m) =>
-    ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(m)));
+bool _looksLikeError(String m) {
+  final s = m.toLowerCase();
+  const hints = [
+    'gagal',
+    'error',
+    'salah',
+    'wajib',
+    'minimal',
+    'harus',
+    'tidak valid',
+    'tidak cocok',
+    'tidak sama',
+    'tidak ada perubahan',
+    'ditolak',
+    'exception',
+    'failed',
+    'invalid',
+    'maksimal',
+    'sudah terdaftar',
+    'masih memiliki',
+    'masih ada pengajuan',
+  ];
+  return hints.any(s.contains);
+}
+
+void toast(BuildContext c, String m, {bool? isError}) {
+  final err = isError ?? _looksLikeError(m);
+  final bg = err ? const Color(0xFFE11D48) : const Color(0xFF10B981);
+  ScaffoldMessenger.of(c)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Icon(
+              err ? Icons.error_rounded : Icons.check_circle_rounded,
+              color: Colors.white,
+              size: 19,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                m,
+                style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: bg,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+    );
+}
 
 String errMsg(Object e) {
   if (e is PostgrestException) return e.message;
