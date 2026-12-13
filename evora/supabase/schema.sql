@@ -202,6 +202,7 @@ begin
   if tg_op = 'INSERT' then
     if new.approval not in ('draft','pending') then raise exception 'Status awal tidak valid'; end if;
     new.reviewed_by := null; new.reviewed_at := null; new.reject_reason := null;
+    new.deleted_at := null;
     return new;
   end if;
   -- UPDATE oleh penyelenggara
@@ -211,6 +212,11 @@ begin
     if not ( (old.approval in ('draft','rejected') and new.approval = 'pending')
           or (old.approval in ('approved','pending') and new.approval = 'cancelled') ) then
       raise exception 'Perubahan status % -> % tidak diizinkan', old.approval, new.approval;
+    end if;
+  end if;
+  if new.deleted_at is not null and old.deleted_at is null then
+    if old.approval not in ('draft','rejected','cancelled') then
+      raise exception 'Event berstatus % tidak dapat dihapus', old.approval;
     end if;
   end if;
   return new;
