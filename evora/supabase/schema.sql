@@ -57,7 +57,7 @@ create table organization_requests (
   contact_phone text not null,
   status request_status not null default 'pending',
   reject_reason text,
-  organization_id uuid references organizations(id),
+  organization_id uuid references organizations(id) on delete set null,
   reviewed_by uuid references profiles(id),
   reviewed_at timestamptz,
   created_at timestamptz not null default now()
@@ -286,7 +286,9 @@ grant update (full_name, phone, avatar_url, must_change_password) on profiles to
 create policy o_sel on organizations for select to authenticated using (is_active or is_super_admin() or owner_id = auth.uid());
 create policy o_upd on organizations for update to authenticated
   using (owner_id = auth.uid() or is_super_admin()) with check (owner_id = auth.uid() or is_super_admin());
--- insert dilakukan Edge Function (service role)
+create policy o_ins_super on organizations for insert to authenticated with check (is_super_admin());
+create policy o_del_super on organizations for delete to authenticated using (is_super_admin());
+-- insert juga dapat dilakukan Edge Function (service role)
 
 -- organization_requests
 create policy r_ins on organization_requests for insert to authenticated
