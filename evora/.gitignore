@@ -48,5 +48,12 @@ app.*.map.json
 .widget_preview/
 
 # Catatan lokal & environment (tidak di-commit ke Git)
+env.json
 .env
+.env.*
+android/local.properties
+*.jks
+*.keystore
+.flutter-plugins*
+.packages
 akun_demo.local.md
