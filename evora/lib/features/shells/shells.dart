@@ -518,19 +518,23 @@ class _AdminShellState extends ConsumerState<AdminShell> {
     );
   }
 
-  Widget _roleChip() => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-          color: EvoraColors.primaryBlue,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: const Text(
-          'PENYELENGGARA',
-          style: TextStyle(
-            fontSize: 9.5,
-            fontWeight: FontWeight.w800,
-            color: EvoraColors.white,
-            letterSpacing: 0.6,
+  Widget _roleChip() => Flexible(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+          decoration: BoxDecoration(
+            color: EvoraColors.primaryBlue,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: const Text(
+            'PENYELENGGARA',
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: 9,
+              fontWeight: FontWeight.w800,
+              color: EvoraColors.white,
+              letterSpacing: 0.4,
+            ),
           ),
         ),
       );
@@ -694,7 +698,7 @@ class _AdminShellState extends ConsumerState<AdminShell> {
                       crossAxisAlignment: isDesktop ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
                       children: [
                         Padding(
-                          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 18 : 12, vertical: 16),
+                          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 14 : 12, vertical: 16),
                           child: Row(
                             mainAxisAlignment: isDesktop ? MainAxisAlignment.start : MainAxisAlignment.center,
                             children: [
@@ -986,19 +990,23 @@ class _SuperAdminShellState extends ConsumerState<SuperAdminShell> {
     );
   }
 
-  Widget _roleChip() => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-          color: EvoraColors.primaryNavy,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: const Text(
-          'SUPER ADMIN',
-          style: TextStyle(
-            fontSize: 9.5,
-            fontWeight: FontWeight.w800,
-            color: EvoraColors.white,
-            letterSpacing: 0.7,
+  Widget _roleChip() => Flexible(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+          decoration: BoxDecoration(
+            color: EvoraColors.primaryNavy,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: const Text(
+            'SUPER ADMIN',
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: 9,
+              fontWeight: FontWeight.w800,
+              color: EvoraColors.white,
+              letterSpacing: 0.4,
+            ),
           ),
         ),
       );
@@ -1126,7 +1134,7 @@ class _SuperAdminShellState extends ConsumerState<SuperAdminShell> {
                       crossAxisAlignment: isDesktop ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
                       children: [
                         Padding(
-                          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 18 : 12, vertical: 16),
+                          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 14 : 12, vertical: 16),
                           child: Row(
                             mainAxisAlignment: isDesktop ? MainAxisAlignment.start : MainAxisAlignment.center,
                             children: [
